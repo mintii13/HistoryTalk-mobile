@@ -55,7 +55,7 @@ function StudyNotesSection({ notes, loading, selectedId, busy, canAdd, onSelect,
         <Text style={s.muted}>Đang tải ghi chú…</Text>
       ) : notes.length === 0 ? (
         <View style={s.dashedBox}>
-          <Text style={s.body}>Đánh dấu một địa điểm của trận đánh kèm lời ghi chú để ôn lại sau. Chỉ mình bạn thấy.</Text>
+          <Text style={s.body}>Chưa có ghi chú nào.</Text>
           {canAdd ? (
             <TouchableOpacity onPress={onAdd} disabled={busy} style={[s.inkBtn, busy && s.disabled]}>
               <LocateFixed size={15} color="#fff" />

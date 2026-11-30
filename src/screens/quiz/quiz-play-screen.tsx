@@ -27,9 +27,6 @@ import { useSubmitAssignment } from '@/features/assignments/hooks';
 import { useSubmitQuiz } from '@/features/quiz/hooks/use-submit-quiz';
 import { clearQuizProgress, loadQuizProgress, saveQuizProgress } from '@/features/quiz/progress-storage';
 import {
-  describeCorrectAnswer,
-  gradeAnswer,
-  hasAnswerKey,
   isAnswerComplete,
   toAnswerPayload,
 } from '@/features/quiz/question-data';
@@ -195,7 +192,6 @@ export default function QuizPlayScreen() {
       elapsedSeconds: elapsedRef.current,
       flaggedIds: Array.from(flaggedIds),
       currentIdx,
-      practiceMode: active.practiceMode,
       savedAt: Date.now(),
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,10 +223,6 @@ export default function QuizPlayScreen() {
   const isLast       = currentIdx === totalQ - 1;
   const hasTimeLimit = (active.session.limitedTime ?? 0) > 0;
   const timerWarning = hasTimeLimit && timeLeft <= 60;
-  // Che do luyen tap: lo dap an ngay khi da chon (chi khi BE tra kem dap an, giong web).
-  const revealed        = !!question && active.practiceMode && question.questionType === 'MULTIPLE_CHOICE'
-    && hasAnswerKey(question) && isAnswerComplete(question, selected);
-  const isAnswerCorrect = revealed && gradeAnswer(question, selected);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
@@ -253,14 +245,6 @@ export default function QuizPlayScreen() {
           {answeredCount}/{totalQ}
         </Text>
       </View>
-
-      {active.practiceMode && (
-        <View style={s.practiceBadgeWrap}>
-          <View style={s.practiceBadge}>
-            <Text style={s.practiceBadgeText}>Chế độ luyện tập</Text>
-          </View>
-        </View>
-      )}
 
       {/* Progress bar */}
       <View style={s.progressTrack}>
@@ -297,31 +281,16 @@ export default function QuizPlayScreen() {
           <Text style={s.questionText}>{question?.content}</Text>
         </View>
 
-        {active.practiceMode && revealed && question && (
-          <View style={[s.feedbackBanner, isAnswerCorrect ? s.feedbackCorrect : s.feedbackWrong]}>
-            <Mascot mood={isAnswerCorrect ? 'happy' : 'sad'} size={30} arms={false} />
-            <Text style={[s.feedbackText, { color: isAnswerCorrect ? GREEN : RED }]}>
-              {isAnswerCorrect ? 'Chính xác!' : `Sai rồi — đáp án đúng là ${describeCorrectAnswer(question)}`}
-            </Text>
-          </View>
-        )}
-
         {question ? (
           <QuestionInput
             key={question.questionId}
             question={question}
             answer={selected}
             onAnswer={(a) => setAnswer(question.questionId, a)}
-            revealed={revealed}
+            revealed={false}
           />
         ) : null}
 
-        {revealed && question?.explanation && (
-          <View style={s.explanationBox}>
-            <Text style={s.explanationLabel}>Giải thích</Text>
-            <Text style={s.explanationText}>{question.explanation}</Text>
-          </View>
-        )}
       </ScrollView>
 
       {/* ── Footer nav ─────────────────────────────────────────── */}
@@ -446,12 +415,6 @@ const s = StyleSheet.create({
   questionText: { color: TEXT, fontSize: 17, fontWeight: '600', lineHeight: 26, textAlign: 'center' },
 
 
-  practiceBadgeWrap: { alignItems: 'center', paddingBottom: 8 },
-  practiceBadge: {
-    paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12,
-    backgroundColor: ORANGE_TINT_FAINT, borderWidth: 1, borderColor: ORANGE,
-  },
-  practiceBadgeText: { color: ORANGE, fontSize: 11, fontWeight: '800' },
 
   feedbackBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,

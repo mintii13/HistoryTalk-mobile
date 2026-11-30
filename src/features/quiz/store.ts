@@ -7,8 +7,6 @@ interface ActiveQuiz {
   session: QuizSession;
   userAnswers: Record<string, AnswerData>; // questionId → answerData
   elapsedSeconds: number;
-  /** Che do luyen tap: hien dung/sai ngay sau moi cau, chay song song che do thi. */
-  practiceMode: boolean;
   /** Dang lam quiz cho bai tap (QUIZ_TEST) cua hoc sinh — nop quiz xong nop luon bai tap. */
   assignmentId?: string;
 }
@@ -27,12 +25,11 @@ interface QuizStore {
   active: ActiveQuiz | null;
   finished: FinishedQuiz | null;
 
-  startQuiz: (session: QuizSession, practiceMode?: boolean, assignmentId?: string) => void;
+  startQuiz: (session: QuizSession, assignmentId?: string) => void;
   restoreQuiz: (
     session: QuizSession,
     userAnswers: Record<string, AnswerData>,
     elapsedSeconds: number,
-    practiceMode?: boolean,
   ) => void;
   setAnswer: (questionId: string, answer: AnswerData) => void;
   setElapsed: (seconds: number) => void;
@@ -44,12 +41,12 @@ export const useQuizStore = create<QuizStore>((set, get) => ({
   active: null,
   finished: null,
 
-  startQuiz: (session, practiceMode = false, assignmentId) =>
-    set({ active: { session, userAnswers: {}, elapsedSeconds: 0, practiceMode, assignmentId }, finished: null }),
+  startQuiz: (session, assignmentId) =>
+    set({ active: { session, userAnswers: {}, elapsedSeconds: 0, assignmentId }, finished: null }),
 
   // Khoi phuc tien trinh da luu (AsyncStorage) tu lan lam do truoc, thay vi bat dau phien moi.
-  restoreQuiz: (session, userAnswers, elapsedSeconds, practiceMode = false) =>
-    set({ active: { session, userAnswers, elapsedSeconds, practiceMode }, finished: null }),
+  restoreQuiz: (session, userAnswers, elapsedSeconds) =>
+    set({ active: { session, userAnswers, elapsedSeconds }, finished: null }),
 
   setAnswer: (questionId, answer) =>
     set((s) => ({

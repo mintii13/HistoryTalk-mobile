@@ -12,7 +12,6 @@ export interface SavedQuizProgress {
   elapsedSeconds: number;
   flaggedIds: string[];
   currentIdx: number;
-  practiceMode: boolean;
   savedAt: number;
 }
 

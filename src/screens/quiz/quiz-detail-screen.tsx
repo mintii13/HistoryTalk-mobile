@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, BookOpen, History, Play, Star, Timer, User, Users } from 'lucide-react-native';
+import { ArrowLeft, History, Play, Star, Timer, User, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet,
@@ -84,8 +84,6 @@ export default function QuizDetailScreen() {
 
   const [timeEnabled, setTimeEnabled] = useState(false);
   const [timeMins, setTimeMins] = useState<typeof TIME_PRESETS[number]>(10);
-  // Che do luyen tap: hien dung/sai ngay sau moi cau, chay song song che do thi hien tai.
-  const [mode, setMode] = useState<'exam' | 'practice'>('exam');
 
   const ec = quiz ? ERA_COLORS[quiz.era as keyof typeof ERA_COLORS] : undefined;
   const eraLabel = quiz ? (ERA_LABELS[quiz.era as keyof typeof ERA_LABELS] ?? quiz.era) : '';
@@ -118,7 +116,7 @@ export default function QuizDetailScreen() {
     if (!quiz) return;
     try {
       await clearQuizProgress(quiz.quizId);
-      await startQuiz({ quizId: quiz.quizId, limitedTime, practiceMode: mode === 'practice' });
+      await startQuiz({ quizId: quiz.quizId, limitedTime });
       router.push('/quiz/play');
     } catch (e: any) {
       Alert.alert('Không thể bắt đầu quiz', e?.message ?? 'Vui lòng thử lại sau.');
@@ -128,7 +126,7 @@ export default function QuizDetailScreen() {
   function resumeSaved() {
     if (!resumeConfirm) return;
     const { saved } = resumeConfirm;
-    restoreQuiz(saved.session, saved.userAnswers, saved.elapsedSeconds, saved.practiceMode);
+    restoreQuiz(saved.session, saved.userAnswers, saved.elapsedSeconds);
     setResumeConfirm(null);
     router.push('/quiz/play');
   }
@@ -241,33 +239,8 @@ export default function QuizDetailScreen() {
             ) : null}
           </View>
 
-          {/* Che do lam bai: thi (nop roi moi biet dung/sai) vs luyen tap (biet ngay) */}
-          <View style={ss.modeCard}>
-            <Text style={ss.modeCardLabel}>Chế độ làm bài</Text>
-            <View style={ss.modeRow}>
-              <TouchableOpacity
-                onPress={() => setMode('exam')}
-                activeOpacity={0.8}
-                style={[ss.modeBtn, mode === 'exam' && ss.modeBtnActive]}
-              >
-                <Timer size={16} color={mode === 'exam' ? ORANGE : MUTED} strokeWidth={2} />
-                <Text style={[ss.modeBtnText, mode === 'exam' && { color: ORANGE }]}>Chế độ thi</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setMode('practice')}
-                activeOpacity={0.8}
-                style={[ss.modeBtn, mode === 'practice' && ss.modeBtnActive]}
-              >
-                <BookOpen size={16} color={mode === 'practice' ? ORANGE : MUTED} strokeWidth={2} />
-                <Text style={[ss.modeBtnText, mode === 'practice' && { color: ORANGE }]}>Luyện tập</Text>
-              </TouchableOpacity>
-            </View>
-            <Text style={ss.modeHint}>
-              {mode === 'exam'
-                ? 'Làm hết bài rồi mới biết đáp án đúng/sai, giống thi thật.'
-                : 'Biết ngay đúng/sai sau mỗi câu, phù hợp để ôn bài.'}
-            </Text>
-          </View>
+          {/* Chi con mot che do: nop xong moi hien dap an (giong web). */}
+          <Text style={ss.modeHint}>Nộp bài xong mới hiện đáp án đúng/sai, giống thi thật.</Text>
 
           {/* Time limit setting */}
           <View style={ss.timeCard}>
@@ -391,7 +364,7 @@ const ss = StyleSheet.create({
   },
   modeBtnActive: { borderColor: ORANGE, backgroundColor: ORANGE_TINT },
   modeBtnText: { color: MUTED, fontWeight: '700', fontSize: 13 },
-  modeHint: { color: MUTED, fontSize: 12, marginTop: 10, lineHeight: 17 },
+  modeHint: { color: MUTED, fontSize: 12, marginTop: 4, marginBottom: 12, lineHeight: 17 },
 
   timeCard: {
     backgroundColor: CARD, borderRadius: 12, borderWidth: 1, borderColor: BORDER,

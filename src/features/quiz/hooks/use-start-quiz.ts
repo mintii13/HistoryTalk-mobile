@@ -7,14 +7,13 @@ export function useStartQuiz() {
   const startQuiz = useQuizStore((s) => s.startQuiz);
 
   return useMutation({
-    mutationFn: (params: string | { quizId: string; limitedTime?: number; practiceMode?: boolean; assignmentId?: string }) => {
+    mutationFn: (params: string | { quizId: string; limitedTime?: number; assignmentId?: string }) => {
       if (typeof params === 'string') return quizApi.startSession(params);
       return quizApi.startSession(params.quizId, params.limitedTime);
     },
     onSuccess: (session, params) => {
-      const practiceMode = typeof params === 'object' ? params.practiceMode : false;
       const assignmentId = typeof params === 'object' ? params.assignmentId : undefined;
-      startQuiz(session, practiceMode, assignmentId);
+      startQuiz(session, assignmentId);
     },
   });
 }

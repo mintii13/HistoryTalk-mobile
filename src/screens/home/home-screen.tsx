@@ -23,7 +23,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CharacterCard, ContextCard } from "@/components/cards";
 import { DailyQuestsCard } from "@/components/daily-quests-card";
 import { HomeBanner } from "@/components/home/home-banner";
-import { OnThisDayCard } from "@/components/home/on-this-day-card";
+import { SeasonGreetingCard } from "@/components/home/season-greeting-card";
 import { QuickActions } from "@/components/home/quick-actions";
 import { Heading } from "@/components/ui/heading";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -235,7 +235,7 @@ function CustomerHomeScreen() {
 
         {/* ── Nhiệm vụ hằng ngày + streak ─────────────────────────── */}
         <DailyQuestsCard />
-        <OnThisDayCard />
+        <SeasonGreetingCard />
 
         {/* ── Characters (Featured) [3rd position] ────────────────── */}
         <View style={{ marginBottom: 24 }}>

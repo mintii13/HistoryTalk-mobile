@@ -275,7 +275,7 @@ function IntroVideo({
                 className="tracking-widest uppercase"
                 style={{ color: BrandColors.primarySoft }}
               >
-                Video bối cảnh
+                Video sự kiện lịch sử
               </Text>
               <Heading size="xl" className="mt-1 text-white" numberOfLines={2}>
                 {title}
@@ -318,7 +318,7 @@ function VideoReplayCard({
       </View>
       <View style={{ flex: 1 }}>
         <Text size="2xs" muted bold className="tracking-widest uppercase">
-          Video bối cảnh
+          Video sự kiện lịch sử
         </Text>
         <Text style={videoCardStyles.title} numberOfLines={2}>
           Xem lại: {title}
@@ -352,7 +352,7 @@ export default function ContextDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const queryClient = useQueryClient();
 
-  // Mở được 1 bối cảnh = 1 hoạt động học → điểm danh chuỗi ngày học (giống web)
+  // Mở được 1 sự kiện lịch sử = 1 hoạt động học → điểm danh chuỗi ngày học (giống web)
   const loadedContextId = ctx?.id;
   useEffect(() => {
     if (loadedContextId) recordStudyActivity(queryClient);
@@ -394,7 +394,7 @@ export default function ContextDetailScreen() {
         }}
       >
         <Heading size="md" className="mb-3 text-center">
-          Không tìm thấy bối cảnh
+          Không tìm thấy sự kiện lịch sử
         </Heading>
         <TouchableOpacity onPress={() => router.back()}>
           <Text size="sm" className="font-semibold text-primary-500">

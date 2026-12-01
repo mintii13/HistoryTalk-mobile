@@ -47,7 +47,7 @@ export function PageHeading({
   );
 }
 
-/** .archive-label: nhan chi muc in hoa trong ngoac — [ BỐI CẢNH ]. */
+/** .archive-label: nhan chi muc in hoa trong ngoac — [ SỰ KIỆN LỊCH SỬ ]. */
 export function ArchiveLabel({ children, style }: { children: string; style?: StyleProp<TextStyle> }) {
   return <Text style={[s.label, style]}>{`[ ${children.toUpperCase()} ]`}</Text>;
 }

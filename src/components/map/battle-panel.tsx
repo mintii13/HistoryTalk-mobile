@@ -131,7 +131,7 @@ export function BattlePanel({
   const phases = event.battleMap?.phases ?? [];
   const image = getContextImageUri(event);
   const yearLabel = battleYearLabel(event);
-  const summary = event.description?.trim() || 'Bối cảnh này chưa có phần mô tả.';
+  const summary = event.description?.trim() || 'Sự kiện lịch sử này chưa có phần mô tả.';
 
   return (
     <View style={{ gap: 18 }}>
@@ -171,7 +171,7 @@ export function BattlePanel({
       </View>
 
       <View>
-        <SectionLabel>Bối cảnh</SectionLabel>
+        <SectionLabel>Sự kiện lịch sử</SectionLabel>
         <Text style={s.body} numberOfLines={summaryOpen ? undefined : 3}>{summary}</Text>
         <View style={[s.rowBetween, { marginTop: 4 }]}>
           {summary.length > 160 ? (
@@ -180,7 +180,7 @@ export function BattlePanel({
             </TouchableOpacity>
           ) : <View />}
           <TouchableOpacity onPress={onOpenContext} style={s.inlineBtn}>
-            <Text style={s.link}>Mở trang bối cảnh</Text>
+            <Text style={s.link}>Mở trang sự kiện lịch sử</Text>
             <ArrowUpRight size={13} color={ORANGE} />
           </TouchableOpacity>
         </View>

@@ -9,7 +9,7 @@ import { gamificationApi } from './api';
 /**
  * "Chuỗi ngày học" chỉ tăng qua POST /users/me/daily-check-in. Giống web
  * (features/gamification/study-check-in.ts): gọi sau hoạt động học đầu tiên
- * trong ngày (gửi tin nhắn chat, nộp quiz, mở 1 bối cảnh) — không gọi lúc
+ * trong ngày (gửi tin nhắn chat, nộp quiz, mở 1 sự kiện lịch sử) — không gọi lúc
  * đăng nhập — để streak đếm đúng số ngày thực sự học.
  */
 

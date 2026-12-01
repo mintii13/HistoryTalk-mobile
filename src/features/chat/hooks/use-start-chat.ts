@@ -11,7 +11,7 @@ import { sessionTime } from '../session-time';
 import { useCreateSession } from './use-create-session';
 
 /**
- * Mở cuộc trò chuyện với 1 nhân vật trong 1 bối cảnh: tiếp tục phiên gần nhất
+ * Mở cuộc trò chuyện với 1 nhân vật trong 1 sự kiện lịch sử: tiếp tục phiên gần nhất
  * nếu đã có, chưa có thì tạo phiên mới — cùng luồng với trang chi tiết nhân vật.
  */
 export function useStartChat() {

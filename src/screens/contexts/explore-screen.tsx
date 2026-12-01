@@ -121,7 +121,7 @@ function ListHeader({
         <TextInput
           nativeID="contexts-search"
           style={{ flex: 1, marginLeft: 10, color: TEXT, fontSize: 14 }}
-          placeholder="Tìm kiếm bối cảnh lịch sử..."
+          placeholder="Tìm kiếm sự kiện lịch sử..."
           placeholderTextColor={MUTED}
           value={search}
           onChangeText={onSearchChange}
@@ -186,7 +186,7 @@ function ErrorState() {
   );
 }
 function EmptyState() {
-  return <MascotEmpty mood="thinking" title="Không tìm thấy bối cảnh lịch sử nào" description="Thử từ khoá khác hoặc chọn thời đại khác." />;
+  return <MascotEmpty mood="thinking" title="Không tìm thấy sự kiện lịch sử nào" description="Thử từ khoá khác hoặc chọn thời đại khác." />;
 }
 
 // ─── Screen ───────────────────────────────────────────────────────────────────

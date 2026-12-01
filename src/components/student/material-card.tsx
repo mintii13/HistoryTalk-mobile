@@ -44,7 +44,7 @@ export function MaterialCard({ item, task, onPress }: { item: LocalItem; task?: 
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <View style={s.badgeRow}>
-          <Text style={[s.kind, { color: tint }]}>{isCharacter ? 'Nhân vật' : 'Bối cảnh'}</Text>
+          <Text style={[s.kind, { color: tint }]}>{isCharacter ? 'Nhân vật' : 'Sự kiện lịch sử'}</Text>
           {pending ? (
             <Text style={[s.badge, { color: GOLD, borderColor: `${GOLD}66` }]}>
               Bài tập · hạn {formatShortDate(task.assignment.deadline)}

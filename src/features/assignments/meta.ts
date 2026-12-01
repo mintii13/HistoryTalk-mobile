@@ -45,7 +45,7 @@ export const ASSIGNMENT_TYPE_META: Record<AssignmentType, {
   requirementUnit: string | null;
   defaultRequirement: number | null;
 }> = {
-  CONTEXT_READING: { label: 'Đọc bối cảnh', requirementUnit: 'giây đọc', defaultRequirement: 60 },
+  CONTEXT_READING: { label: 'Đọc sự kiện lịch sử', requirementUnit: 'giây đọc', defaultRequirement: 60 },
   AI_CHAT_ROLEPLAY: { label: 'Trò chuyện AI', requirementUnit: 'tin nhắn', defaultRequirement: 5 },
   QUIZ_TEST: { label: 'Bài kiểm tra', requirementUnit: null, defaultRequirement: null },
 };

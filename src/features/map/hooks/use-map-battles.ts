@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { historicalContextApi } from '@/features/historical-contexts/api';
 import type { HistoricalContext } from '@/features/historical-contexts/types';
 
-/** Mọi bối cảnh (tối đa 200, giống web) — bản đồ chỉ vẽ những trận đã có ghim ADMIN. */
+/** Mọi sự kiện lịch sử (tối đa 200, giống web) — bản đồ chỉ vẽ những trận đã có ghim ADMIN. */
 export function useMapBattles() {
   return useQuery({
     queryKey: ['historical-contexts', 'map'],

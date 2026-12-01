@@ -57,7 +57,7 @@ export function lifeYears(item: Pick<LocalItem, 'bornYear' | 'isBornBc' | 'death
 /** 1 dong tom tat duoi tieu de: "Cổ đại · 40 – 43 · Mê Linh" hoac danh hieu nhan vat. */
 export function localMeta(item: LocalItem) {
   if (item.type === 'CHARACTER') return item.title || 'Nhân vật';
-  return [item.era ? LOCAL_ERA_LABELS[item.era] : null, localYears(item), item.location].filter(Boolean).join(' · ') || 'Bối cảnh';
+  return [item.era ? LOCAL_ERA_LABELS[item.era] : null, localYears(item), item.location].filter(Boolean).join(' · ') || 'Sự kiện lịch sử';
 }
 
 /** Duong dan man chi tiet tu lieu. */

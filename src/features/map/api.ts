@@ -5,7 +5,7 @@ import type { CreateMapPinRequest, MapFocus, MapPin, UpdateMapPinRequest } from 
 const pinsBase = (contextId: string) => `/historical-contexts/${contextId}/map-pins`;
 
 export const mapApi = {
-  // Ghim ADMIN của trận + ghi chú USER của chính người gọi, theo năm của bối cảnh
+  // Ghim ADMIN của trận + ghi chú USER của chính người gọi, theo năm của sự kiện lịch sử
   getPins: async (contextId: string, year: number) =>
     (await apiClient<MapPin[] | null>(`${pinsBase(contextId)}?year=${year}`)) ?? [],
 

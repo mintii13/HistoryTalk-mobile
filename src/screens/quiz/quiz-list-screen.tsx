@@ -202,7 +202,7 @@ export default function QuizListScreen() {
       <PageHeading
         style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16 }}
         title="Câu đố lịch sử"
-        description="Chọn một bộ đề, làm nhanh theo bối cảnh lịch sử và xem lại đáp án ngay sau khi nộp bài."
+        description="Chọn một bộ đề, làm nhanh theo sự kiện lịch sử và xem lại đáp án ngay sau khi nộp bài."
         right={
           isAuthenticated ? (
             <HeaderIconButton label="Lịch sử làm bài" onPress={() => router.push("/quiz/history")}>

@@ -104,7 +104,7 @@ export function ContextStoryModal({
             contentContainerStyle={[s.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 28 }]}
             showsVerticalScrollIndicator={false}
           >
-            <Text style={s.kicker}>Tìm hiểu bối cảnh</Text>
+            <Text style={s.kicker}>Tìm hiểu sự kiện lịch sử</Text>
             <Text style={s.title}>{contextTitle}</Text>
 
             {script && facts ? (
@@ -149,7 +149,7 @@ export function ContextStoryModal({
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={script ? s.videoTitle : s.cardTitle}>Xem video giới thiệu</Text>
-                  {!script ? <Text style={s.factText}>Video ngắn về bối cảnh</Text> : null}
+                  {!script ? <Text style={s.factText}>Video ngắn về sự kiện lịch sử</Text> : null}
                 </View>
                 <Play size={16} color="rgba(255,255,255,0.75)" fill="rgba(255,255,255,0.75)" />
               </TouchableOpacity>

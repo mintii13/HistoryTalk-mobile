@@ -33,7 +33,7 @@ export const documentApi = {
   },
 
   // GET /historical-contexts/{id}/documents — public, dùng cho trích dẫn trong chat
-  // và mục "Tài liệu tham khảo" ở trang bối cảnh.
+  // và mục "Tài liệu tham khảo" ở trang sự kiện lịch sử.
   getPublicContextDocuments: async (contextId: string): Promise<RagDocument[]> => {
     const list = await apiClient<ApiDocument[]>(`/historical-contexts/${contextId}/documents`);
     return (list ?? []).map(normalizeDocument);

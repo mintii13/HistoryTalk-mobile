@@ -94,7 +94,7 @@ export default function MaterialsScreen() {
                 onChange={setFilter}
                 options={[
                   { value: 'ALL', label: `Tất cả (${counts.ALL})` },
-                  { value: 'CONTEXT', label: `Bối cảnh (${counts.CONTEXT})` },
+                  { value: 'CONTEXT', label: `Sự kiện lịch sử (${counts.CONTEXT})` },
                   { value: 'CHARACTER', label: `Nhân vật (${counts.CHARACTER})` },
                 ]}
               />

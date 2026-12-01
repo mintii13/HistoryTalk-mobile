@@ -417,7 +417,7 @@ function CustomerHomeScreen() {
             }}
           >
             <Heading size="md" className="flex-1 text-history-text" numberOfLines={1}>
-              Bối cảnh lịch sử
+              Sự kiện lịch sử
             </Heading>
             <TouchableOpacity
               onPress={() => router.push("/context")}

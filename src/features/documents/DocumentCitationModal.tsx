@@ -57,11 +57,11 @@ interface DocumentCitationModalProps {
   characterId?: string;
   contextId?: string;
   /**
-   * Tất cả bối cảnh nhân vật này liên kết (1 nhân vật có thể gắn nhiều hơn 1
-   * bối cảnh/file). Khi đối chiếu quote phải quét tài liệu của TẤT CẢ các
-   * bối cảnh này, không chỉ riêng `contextId` — nếu không sẽ có trường hợp
+   * Tất cả sự kiện lịch sử nhân vật này liên kết (1 nhân vật có thể gắn nhiều hơn 1
+   * sự kiện lịch sử/file). Khi đối chiếu quote phải quét tài liệu của TẤT CẢ các
+   * sự kiện lịch sử này, không chỉ riêng `contextId` — nếu không sẽ có trường hợp
    * AI trích dẫn đúng nhưng modal báo "không tìm thấy" chỉ vì tài liệu nguồn
-   * thuộc một bối cảnh khác của cùng nhân vật.
+   * thuộc một sự kiện lịch sử khác của cùng nhân vật.
    */
   contextIds?: string[];
   /** Đoạn trích cần highlight + dùng để tìm tài liệu tương ứng. */

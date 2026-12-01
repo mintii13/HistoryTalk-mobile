@@ -43,7 +43,7 @@ export default function MaterialDetailScreen() {
       const character = await characterApi.getById(it.id);
       const ctx = primaryContext(character) ?? (it.contextIds?.[0] ? { id: it.contextIds[0], name: '' } : null);
       if (!ctx) {
-        Alert.alert('Chưa trò chuyện được', 'Nhân vật này chưa gắn với bối cảnh lịch sử nào. Hãy báo thầy cô nhé.');
+        Alert.alert('Chưa trò chuyện được', 'Nhân vật này chưa gắn với sự kiện lịch sử nào. Hãy báo thầy cô nhé.');
         return;
       }
       await startChat(character, ctx.id, ctx.name);
@@ -115,7 +115,7 @@ export default function MaterialDetailScreen() {
           startImmediately={replaying}
         />
       ) : null}
-      <ScreenHeader title={isCharacter ? 'Nhân vật' : 'Bối cảnh'} />
+      <ScreenHeader title={isCharacter ? 'Nhân vật' : 'Sự kiện lịch sử'} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
         <View style={[s.hero, { backgroundColor: `${tint}1A` }]}>
           {item.imageUrl ? (

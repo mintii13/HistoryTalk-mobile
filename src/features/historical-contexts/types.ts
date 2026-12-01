@@ -72,7 +72,7 @@ export const CATEGORY_COLORS: Record<ContextCategory, string> = {
   OTHER:    '#6B7280',
 };
 
-/** Ảnh đại diện của bối cảnh — ưu tiên `imageUrl` (tên field backend hiện tại). */
+/** Ảnh đại diện của sự kiện lịch sử — ưu tiên `imageUrl` (tên field backend hiện tại). */
 export function getContextImageUri(
   ctx: Pick<HistoricalContext, 'imageUrl' | 'image'>,
 ): string | undefined {

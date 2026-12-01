@@ -144,7 +144,7 @@ export default function ClassesScreen() {
                   {m.type === 'CHARACTER' ? <Users size={18} color={GOLD} /> : <BookOpen size={18} color={JADE} />}
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={s.rowTitle} numberOfLines={1}>{m.name}</Text>
-                    <Text style={s.rowMeta}>{m.type === 'CHARACTER' ? 'Nhân vật' : 'Bối cảnh'}</Text>
+                    <Text style={s.rowMeta}>{m.type === 'CHARACTER' ? 'Nhân vật' : 'Sự kiện lịch sử'}</Text>
                   </View>
                 </TouchableOpacity>
               ))}

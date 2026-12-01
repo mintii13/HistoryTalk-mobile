@@ -1,5 +1,5 @@
 /**
- * Lược đồ trận đánh (`battleMap` của bối cảnh) — phần dành cho người xem, port
+ * Lược đồ trận đánh (`battleMap` của sự kiện lịch sử) — phần dành cho người xem, port
  * từ HistoryTalk-FE components/historical-map/battle-map.types.ts. Toạ độ và
  * kích thước ký hiệu tính theo % của ảnh nền.
  */

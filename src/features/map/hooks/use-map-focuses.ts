@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { mapApi } from '../api';
 
-/** Điểm camera mặc định của 1 bối cảnh: ưu tiên focus `isDefault`, rồi focus đầu tiên. */
+/** Điểm camera mặc định của 1 sự kiện lịch sử: ưu tiên focus `isDefault`, rồi focus đầu tiên. */
 export function useDefaultMapFocus(contextId: string | null) {
   const { data } = useQuery({
     queryKey: ['map-focuses', contextId ?? ''],

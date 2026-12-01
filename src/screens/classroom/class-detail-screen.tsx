@@ -167,7 +167,7 @@ export default function ClassDetailScreen() {
               onChange={setKind}
               options={[
                 { value: 'ALL', label: `Tất cả (${classMaterials.length})` },
-                { value: 'CONTEXT', label: `Bối cảnh (${classMaterials.filter((m) => m.type === 'CONTEXT').length})` },
+                { value: 'CONTEXT', label: `Sự kiện lịch sử (${classMaterials.filter((m) => m.type === 'CONTEXT').length})` },
                 { value: 'CHARACTER', label: `Nhân vật (${classMaterials.filter((m) => m.type === 'CHARACTER').length})` },
               ]}
             />

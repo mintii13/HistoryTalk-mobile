@@ -64,7 +64,7 @@ function ClassMapScreen() {
         <EmptyState
           mood="thinking"
           title="Chưa có tư liệu nào trên bản đồ"
-          description="Khi thầy cô ghim vị trí cho bối cảnh của lớp, chúng sẽ hiện ở đây."
+          description="Khi thầy cô ghim vị trí cho sự kiện lịch sử của lớp, chúng sẽ hiện ở đây."
           action={{ label: 'Mở kho tư liệu', onPress: () => router.replace('/classes/materials') }}
         />
       ) : (
@@ -84,7 +84,7 @@ function ClassMapScreen() {
           {selected ? (
             <View style={[s.sheet, { bottom: Math.max(insets.bottom, 12) }]}>
               <View style={s.sheetHead}>
-                <Text style={s.kind}>BỐI CẢNH CỦA LỚP</Text>
+                <Text style={s.kind}>SỰ KIỆN LỊCH SỬ CỦA LỚP</Text>
                 <TouchableOpacity onPress={() => setSelectedId(null)} hitSlop={10} accessibilityLabel="Đóng">
                   <X size={18} color={MUTED} />
                 </TouchableOpacity>

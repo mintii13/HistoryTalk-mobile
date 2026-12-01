@@ -26,7 +26,7 @@ export interface CreateMapPinRequest {
 /** Cập nhật từng phần: field bỏ trống giữ nguyên; `description: ""` xoá nội dung. */
 export type UpdateMapPinRequest = Partial<CreateMapPinRequest>;
 
-/** Điểm camera bản đồ staff đặt cho 1 bối cảnh (GET công khai). */
+/** Điểm camera bản đồ staff đặt cho 1 sự kiện lịch sử (GET công khai). */
 export interface MapFocus {
   focusId: string;
   contextId: string;

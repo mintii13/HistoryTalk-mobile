@@ -35,7 +35,7 @@ export function ContextCard({ ctx, onPress, variant = 'full' }: ContextCardProps
 }
 
 // ─── Thumbnail ───────────────────────────────────────────────────────────────
-// O giay (khong phai khoi toi) khi bối cảnh chua co anh, anh dang tai hoac tai loi.
+// O giay (khong phai khoi toi) khi sự kiện lịch sử chua co anh, anh dang tai hoac tai loi.
 function ContextThumb({ uri, name, color, size }: { uri?: string | null; name: string; color: string; size: number }) {
   const [failed, setFailed] = useState(false);
   return (

@@ -35,7 +35,7 @@ import type { DailyQuest, QuestType } from '@/features/gamification/types';
  * Thẻ "Hôm nay" trên Home — phong cách Duolingo:
  * - Mỗi nhiệm vụ có icon màu riêng + progress bar.
  * - Bấm vào nhiệm vụ chưa xong → dẫn thẳng tới trang tương ứng
- *   (chat → danh sách nhân vật, quiz → tab quiz, đọc → tab bối cảnh).
+ *   (chat → danh sách nhân vật, quiz → tab quiz, đọc → tab sự kiện lịch sử).
  * - Xong thì hiện nút nhận token; nhận rồi thì gạch tên + "Đã nhận".
  * - Tự refetch mỗi lần Home được focus lại → làm xong nhiệm vụ ở màn khác,
  *   quay về là thấy tick ngay (kể cả chat streaming không đi qua mutation).
@@ -75,7 +75,7 @@ export function DailyQuestsCard() {
   const [justClaimed, setJustClaimed] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
 
-  // Quay lại Home (sau khi chat/làm quiz/đọc bối cảnh) → đồng bộ tiến độ ngay.
+  // Quay lại Home (sau khi chat/làm quiz/đọc sự kiện lịch sử) → đồng bộ tiến độ ngay.
   // invalidate (khác refetch) tôn trọng `enabled`: khách / học sinh không gọi API.
   useFocusEffect(
     useCallback(() => {

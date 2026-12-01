@@ -163,7 +163,7 @@ export default function AssignmentDetailScreen() {
       const character = await characterApi.getById(assignment.targetId);
       const ctx = primaryContext(character);
       if (!ctx) {
-        Alert.alert('Chưa trò chuyện được', 'Nhân vật này chưa gắn với bối cảnh lịch sử nào. Hãy báo thầy cô nhé.');
+        Alert.alert('Chưa trò chuyện được', 'Nhân vật này chưa gắn với sự kiện lịch sử nào. Hãy báo thầy cô nhé.');
         return;
       }
       await startChat(character, ctx.id, ctx.name);
@@ -263,7 +263,7 @@ export default function AssignmentDetailScreen() {
                     Bạn bắt đầu đọc lúc {formatDateTime(assignment.startedAt)}. Đọc xong thì bấm “Nộp bài”.
                   </Text>
                   <ActionButton label="Nộp bài" icon={Send} onPress={() => doSubmit({})} loading={submit.isPending} disabled={busy} />
-                  <ActionButton label="Mở lại bối cảnh" icon={BookOpenText} secondary onPress={() => void openReading()} disabled={busy} />
+                  <ActionButton label="Mở lại sự kiện lịch sử" icon={BookOpenText} secondary onPress={() => void openReading()} disabled={busy} />
                 </>
               ) : (
                 <>

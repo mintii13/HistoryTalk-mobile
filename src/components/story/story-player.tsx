@@ -362,7 +362,7 @@ export function StoryPlayer({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000', overflow: 'hidden' },
-  portraitWrap: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '62%', alignItems: 'center' },
+  portraitWrap: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '56%', alignItems: 'center' },
   portrait: { width: '100%', height: '100%' },
   silhouette: {
     position: 'absolute', bottom: 180, width: 120, height: 120, borderRadius: 60,
@@ -387,7 +387,7 @@ const s = StyleSheet.create({
   },
   namePlate: { position: 'absolute', top: -14, left: 16, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 4 },
   nameText: { color: CREAM, fontSize: 13, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
-  lineText: { color: CREAM, fontSize: 16, lineHeight: 26 },
+  lineText: { color: CREAM, fontSize: 17, lineHeight: 27 },
   narration: { fontStyle: 'italic', color: '#E8E2D4' },
   nextHint: { position: 'absolute', right: 12, bottom: 8 },
 

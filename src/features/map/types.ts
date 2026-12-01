@@ -26,6 +26,16 @@ export interface CreateMapPinRequest {
 /** Cập nhật từng phần: field bỏ trống giữ nguyên; `description: ""` xoá nội dung. */
 export type UpdateMapPinRequest = Partial<CreateMapPinRequest>;
 
+/**
+ * Các địa điểm của 1 trận (ghim ADMIN) theo thứ tự được thêm — giống web. Trận diễn ra ở nhiều nơi
+ * (Bắc, Trung, Nam…) có 1 ghim cho mỗi nơi; nơi thứ nhất là ghim của trận trên bản đồ toàn quốc.
+ */
+export function battlePlaces(pins?: MapPin[]): MapPin[] {
+  return (pins ?? [])
+    .filter((p) => p.pinOwnerType === 'ADMIN')
+    .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.pinId.localeCompare(b.pinId));
+}
+
 /** Điểm camera bản đồ staff đặt cho 1 sự kiện lịch sử (GET công khai). */
 export interface MapFocus {
   focusId: string;

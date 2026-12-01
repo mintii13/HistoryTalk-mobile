@@ -113,6 +113,11 @@ function NoteAction({ icon: Icon, label, onPress, disabled, danger }: {
 interface BattlePanelProps {
   event: HistoricalContext;
   pin: MapPin | null;
+  /** Mọi nơi diễn ra trận, theo thứ tự (nơi 1 = ghim của trận). */
+  places?: MapPin[];
+  /** Nơi đang chọn (null = cả trận). */
+  pickedPlaceId?: string | null;
+  onSelectPlace?: (pin: MapPin) => void;
   characters: Character[];
   charactersLoading: boolean;
   startingCharacterId: string | null;
@@ -125,7 +130,8 @@ interface BattlePanelProps {
 
 /** Bảng thông tin trận đang chọn — bản mobile của BattleContextPanel (người học). */
 export function BattlePanel({
-  event, pin, characters, charactersLoading, startingCharacterId, onOpenCharacter, onOpenDetail, onOpenContext, notes,
+  event, pin, places = [], pickedPlaceId = null, onSelectPlace, characters, charactersLoading, startingCharacterId,
+  onOpenCharacter, onOpenDetail, onOpenContext, notes,
 }: BattlePanelProps) {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const phases = event.battleMap?.phases ?? [];
@@ -185,6 +191,33 @@ export function BattlePanel({
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Trận diễn ra ở nhiều nơi (Bắc, Trung, Nam…): từng nơi theo thứ tự, chạm để bay tới (giống web). */}
+      {places.length > 1 ? (
+        <View>
+          <SectionLabel>{`Địa điểm diễn ra · ${places.length}`}</SectionLabel>
+          <View style={s.placeList}>
+            {places.map((place, i) => {
+              const active = place.pinId === pickedPlaceId;
+              return (
+                <TouchableOpacity
+                  key={place.pinId}
+                  onPress={() => onSelectPlace?.(place)}
+                  style={[s.placeRow, i > 0 && s.noteDivider, active && { backgroundColor: ORANGE_TINT_MUTED }]}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`Địa điểm ${i + 1}: ${place.label}`}
+                >
+                  <View style={s.placeNum}><Text style={s.placeNumText}>{i + 1}</Text></View>
+                  <Text style={[s.placeName, active && { fontWeight: '800' }]} numberOfLines={1}>{place.label}</Text>
+                  <LocateFixed size={14} color={active ? ORANGE : MUTED} />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
 
       <View>
         <SectionLabel>Gặp nhân vật lịch sử</SectionLabel>
@@ -297,6 +330,11 @@ const s = StyleSheet.create({
   },
   inkBtnText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   noteList: { borderWidth: 1, borderColor: BORDER, borderRadius: 8, overflow: 'hidden' },
+  placeList: { borderWidth: 1, borderColor: BORDER, borderRadius: 8, overflow: 'hidden' },
+  placeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, minHeight: 44 },
+  placeNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  placeNumText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  placeName: { flex: 1, color: TEXT, fontSize: 13, fontWeight: '700' },
   noteDivider: { borderTopWidth: 1, borderTopColor: BORDER },
   noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
   noteSwatch: { width: 10, height: 10, borderRadius: 2, backgroundColor: STUDY_NOTE_COLOR, marginTop: 4 },

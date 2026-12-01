@@ -12,6 +12,7 @@ import {
   type HistoricalLeafletMapHandle,
   type MapBattleMarker,
   type MapNoteMarker,
+  type MapSiteMarker,
 } from '@/components/map/historical-leaflet-map';
 import { StudyNoteForm, type StudyNoteDraft } from '@/components/map/study-note-form';
 import { Text } from '@/components/ui/text';
@@ -29,7 +30,7 @@ import {
   useOverviewMapPins,
   useUpdateStudyNote,
 } from '@/features/map/hooks/use-map-pins';
-import { STUDY_NOTE_COLOR, STUDY_NOTE_ROLES, type MapCoordinates, type MapPin } from '@/features/map/types';
+import { STUDY_NOTE_COLOR, STUDY_NOTE_ROLES, battlePlaces, type MapCoordinates, type MapPin } from '@/features/map/types';
 
 /** Phần bản đồ bảng thông tin che (maxHeight 62%) — camera đặt điểm đến phía trên bảng. */
 const PANEL_COVER = 0.6;
@@ -57,6 +58,8 @@ export default function MapScreen() {
     if (battle) setSelectedBattleId(battle);
   }
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  /** Nơi đang chọn của trận diễn ra ở nhiều nơi (null = cả trận: camera khung mọi nơi). */
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [noteEditor, setNoteEditor] = useState<NoteEditor | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MapPin | null>(null);
   const [listOpen, setListOpen] = useState(false);
@@ -78,7 +81,11 @@ export default function MapScreen() {
   const deleteNote = useDeleteStudyNote(selectedBattleId, activeYear);
   const { startChat, startingId } = useStartChat();
 
-  const mainPin = pins.find((p) => p.pinOwnerType === 'ADMIN') ?? null;
+  // Các nơi diễn ra trận đang chọn (ghim ADMIN, theo thứ tự thêm); nơi thứ nhất là ghim của trận.
+  const places = useMemo(() => battlePlaces(pins), [pins]);
+  const mainPin = places[0] ?? null;
+  const severalPlaces = places.length > 1;
+  const pickedPlace = places.find((p) => p.pinId === selectedPlaceId) ?? null;
   const studyNotes = useMemo(
     () => (canTakeNotes ? pins.filter((p) => p.pinOwnerType === 'USER') : []),
     [canTakeNotes, pins],
@@ -89,7 +96,8 @@ export default function MapScreen() {
   // Người học chỉ thấy những trận đã có ghim ADMIN (giống web)
   const battleMarkers = useMemo<MapBattleMarker[]>(() => overviewQueries.flatMap((q, i) => {
     const event = events[i];
-    const pin = q.data?.find((p) => p.pinOwnerType === 'ADMIN');
+    // Mỗi trận 1 ảnh trên bản đồ toàn quốc: nơi thứ nhất của nó.
+    const pin = battlePlaces(q.data)[0];
     if (!event || !pin) return [];
     return [{
       id: event.id,
@@ -98,8 +106,14 @@ export default function MapScreen() {
       imageUrl: getContextImageUri(event),
       lat: pin.latitude,
       lng: pin.longitude,
+      badge: event.id === selectedBattleId && severalPlaces ? 1 : undefined,
     }];
-  }), [overviewQueries, events]);
+  }), [overviewQueries, events, selectedBattleId, severalPlaces]);
+
+  // Nơi thứ 2, 3… của trận đang chọn: chấm đánh số kèm tên.
+  const siteMarkers = useMemo<MapSiteMarker[]>(() => (selectedBattleId && severalPlaces
+    ? places.slice(1).map((p, i) => ({ id: p.pinId, index: i + 2, label: p.label, lat: p.latitude, lng: p.longitude }))
+    : []), [selectedBattleId, severalPlaces, places]);
 
   // Mọi ghi chú của tôi — đọc lại từ chính các query tổng quan, không tốn request thêm
   const allStudyNotes = useMemo<(StudyNoteListItem & MapCoordinates)[]>(() => {
@@ -128,20 +142,34 @@ export default function MapScreen() {
   const targetLat = cameraFocus?.latitude ?? mainPin?.latitude;
   const targetLng = cameraFocus?.longitude ?? mainPin?.longitude;
   const targetZoom = cameraFocus?.zoomLevel ?? 9;
+  // Trận nhiều nơi (chưa chọn nơi nào, không có điểm camera của staff): khung vừa mọi nơi.
+  const frameKey = severalPlaces && !cameraFocus
+    ? places.map((p) => `${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`).join(';')
+    : '';
+  const pickedLat = pickedPlace?.latitude;
+  const pickedLng = pickedPlace?.longitude;
   const hadSelection = useRef(false);
   useEffect(() => {
     if (selectedBattleId) {
       hadSelection.current = true;
       if (skipBattleFlight.current) { skipBattleFlight.current = false; return; }
-      if (typeof targetLat === 'number' && typeof targetLng === 'number') mapRef.current?.flyTo(targetLat, targetLng, targetZoom, PANEL_COVER);
+      if (typeof pickedLat === 'number' && typeof pickedLng === 'number') {
+        mapRef.current?.focusPoint(pickedLat, pickedLng, PANEL_COVER);
+      } else if (frameKey) {
+        const points = frameKey.split(';').map((p) => { const [lat, lng] = p.split(',').map(Number); return { lat, lng }; });
+        mapRef.current?.frame(points, PANEL_COVER);
+      } else if (typeof targetLat === 'number' && typeof targetLng === 'number') {
+        mapRef.current?.flyTo(targetLat, targetLng, targetZoom, PANEL_COVER);
+      }
     } else if (hadSelection.current) {
       hadSelection.current = false;
       mapRef.current?.resetView();
     }
-  }, [selectedBattleId, targetLat, targetLng, targetZoom]);
+  }, [selectedBattleId, targetLat, targetLng, targetZoom, frameKey, pickedLat, pickedLng]);
 
   function chooseBattle(id: string | null) {
     setSelectedBattleId(id);
+    setSelectedPlaceId(null);
     setSelectedNoteId(null);
     setNoteEditor(null);
     setPanelCollapsed(false);
@@ -235,6 +263,9 @@ export default function MapScreen() {
           ref={mapRef}
           battles={battleMarkers}
           notes={noteMarkers}
+          sites={siteMarkers}
+          selectedSiteId={selectedPlaceId}
+          onSelectSite={(id) => { setSelectedPlaceId(id); setPanelCollapsed(false); }}
           selectedBattleId={selectedBattleId}
           selectedNoteId={selectedNoteId}
           draft={noteEditor?.coordinates ? { lat: noteEditor.coordinates.latitude, lng: noteEditor.coordinates.longitude } : null}
@@ -300,6 +331,10 @@ export default function MapScreen() {
                   <BattlePanel
                     event={activeEvent}
                     pin={mainPin}
+                    places={places}
+                    pickedPlaceId={selectedPlaceId}
+                    // Chạm lại nơi đang chọn = quay về cả trận (khung mọi nơi).
+                    onSelectPlace={(pin) => setSelectedPlaceId((id) => (id === pin.pinId ? null : pin.pinId))}
                     characters={characters}
                     charactersLoading={charactersLoading}
                     startingCharacterId={startingId}

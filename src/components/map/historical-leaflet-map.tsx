@@ -13,7 +13,7 @@ import type {
   PageMessage,
 } from './historical-leaflet-map.types';
 
-export type { HistoricalLeafletMapHandle, MapBattleMarker, MapNoteMarker } from './historical-leaflet-map.types';
+export type { HistoricalLeafletMapHandle, MapBattleMarker, MapNoteMarker, MapSiteMarker } from './historical-leaflet-map.types';
 
 /**
  * Bản đồ trận đánh: Leaflet trong WebView (giống hệt nền bản đồ web), marker
@@ -21,7 +21,7 @@ export type { HistoricalLeafletMapHandle, MapBattleMarker, MapNoteMarker } from 
  */
 export const HistoricalLeafletMap = forwardRef<HistoricalLeafletMapHandle, HistoricalLeafletMapProps>(
   function HistoricalLeafletMap(props, ref) {
-    const { battles, notes, selectedBattleId, selectedNoteId, draft, placing } = props;
+    const { battles, notes, selectedBattleId, selectedNoteId, draft, placing, sites, selectedSiteId } = props;
     const webRef = useRef<WebView>(null);
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -41,6 +41,7 @@ export const HistoricalLeafletMap = forwardRef<HistoricalLeafletMapHandle, Histo
     useImperativeHandle(ref, () => ({
       flyTo: (lat, lng, zoom, cover = 0) => camera('flyTo', lat, lng, zoom, cover),
       focusPoint: (lat, lng, cover = 0) => camera('focusPoint', lat, lng, cover),
+      frame: (points, cover = 0) => camera('frame', points, cover),
       resetView: () => camera('resetView'),
     }));
 
@@ -49,6 +50,7 @@ export const HistoricalLeafletMap = forwardRef<HistoricalLeafletMapHandle, Histo
     useEffect(() => { if (ready) call('setSelected', selectedBattleId, selectedNoteId); }, [ready, selectedBattleId, selectedNoteId]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => { if (ready) call('setDraft', draft); }, [ready, draft]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => { if (ready) call('setPlacing', placing); }, [ready, placing]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { if (ready) call('setSites', sites ?? [], selectedSiteId); }, [ready, sites, selectedSiteId]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => { if (ready && pendingCamera.current) call(...pendingCamera.current); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
     function onMessage(e: WebViewMessageEvent) {
@@ -62,6 +64,7 @@ export const HistoricalLeafletMap = forwardRef<HistoricalLeafletMapHandle, Histo
       if (msg.type === 'ready') setReady(true);
       else if (msg.type === 'battle') h.onSelectBattle(msg.id);
       else if (msg.type === 'note') h.onSelectNote(msg.id);
+        else if (msg.type === 'site') h.onSelectSite?.(msg.id);
       else if (msg.type === 'mapClick') h.onMapPress({ latitude: msg.lat, longitude: msg.lng });
     }
 

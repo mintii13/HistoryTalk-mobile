@@ -12,7 +12,7 @@ import type {
   PageMessage,
 } from './historical-leaflet-map.types';
 
-export type { HistoricalLeafletMapHandle, MapBattleMarker, MapNoteMarker } from './historical-leaflet-map.types';
+export type { HistoricalLeafletMapHandle, MapBattleMarker, MapNoteMarker, MapSiteMarker } from './historical-leaflet-map.types';
 
 // Ban web: react-native-webview khong chay tren trinh duyet (truoc day ban do quay vong mai).
 // Cung trang Leaflet, nhung dat trong iframe srcdoc; trang goi window.ReactNativeWebView.postMessage
@@ -23,7 +23,7 @@ type HTWindow = Window & { HT?: Record<string, (...args: unknown[]) => void> };
 
 export const HistoricalLeafletMap = forwardRef<HistoricalLeafletMapHandle, HistoricalLeafletMapProps>(
   function HistoricalLeafletMap(props, ref) {
-    const { battles, notes, selectedBattleId, selectedNoteId, draft, placing } = props;
+    const { battles, notes, selectedBattleId, selectedNoteId, draft, placing, sites, selectedSiteId } = props;
     const frameRef = useRef<HTMLIFrameElement | null>(null);
     const [ready, setReady] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
@@ -49,6 +49,7 @@ export const HistoricalLeafletMap = forwardRef<HistoricalLeafletMapHandle, Histo
     useImperativeHandle(ref, () => ({
       flyTo: (lat, lng, zoom, cover = 0) => camera('flyTo', lat, lng, zoom, cover),
       focusPoint: (lat, lng, cover = 0) => camera('focusPoint', lat, lng, cover),
+      frame: (points, cover = 0) => camera('frame', points, cover),
       resetView: () => camera('resetView'),
     }));
 
@@ -57,6 +58,7 @@ export const HistoricalLeafletMap = forwardRef<HistoricalLeafletMapHandle, Histo
     useEffect(() => { if (ready) call('setSelected', selectedBattleId, selectedNoteId); }, [ready, selectedBattleId, selectedNoteId]);
     useEffect(() => { if (ready) call('setDraft', draft); }, [ready, draft]);
     useEffect(() => { if (ready) call('setPlacing', placing); }, [ready, placing]);
+    useEffect(() => { if (ready) call('setSites', sites ?? [], selectedSiteId); }, [ready, sites, selectedSiteId]);
     useEffect(() => { if (ready && pendingCamera.current) call(...pendingCamera.current); }, [ready]);
 
     useEffect(() => {
@@ -72,6 +74,7 @@ export const HistoricalLeafletMap = forwardRef<HistoricalLeafletMapHandle, Histo
         if (msg.type === 'ready') setReady(true);
         else if (msg.type === 'battle') h.onSelectBattle(msg.id);
         else if (msg.type === 'note') h.onSelectNote(msg.id);
+        else if (msg.type === 'site') h.onSelectSite?.(msg.id);
         else if (msg.type === 'mapClick') h.onMapPress({ latitude: msg.lat, longitude: msg.lng });
       }
       window.addEventListener('message', onMessage);

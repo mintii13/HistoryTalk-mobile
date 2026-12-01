@@ -76,8 +76,9 @@ function Picker({
       <Pressable style={s.card} onPress={() => {}}>
         <Text style={s.title}>{title}</Text>
         <Text style={s.preview}>
-          {pad(h)}:{pad(m)} <Text style={s.previewPart}>{partOfDay(h)}</Text>
+          {pad(h)}:{pad(m)}
         </Text>
+        <Text style={s.previewPart}>Buổi {partOfDay(h)}</Text>
         <View style={s.headRow}>
           <Text style={s.head}>Giờ</Text>
           <Text style={s.head}>Phút</Text>
@@ -171,7 +172,7 @@ const s = StyleSheet.create({
     marginTop: 6,
     fontVariant: ["tabular-nums"],
   },
-  previewPart: { color: TEXT2, fontSize: 15, fontWeight: "600" },
+  previewPart: { color: MUTED, fontSize: 13 },
   headRow: { flexDirection: "row", gap: 10, marginTop: 12, marginBottom: 4 },
   head: {
     flex: 1,

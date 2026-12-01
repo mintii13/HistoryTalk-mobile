@@ -790,9 +790,13 @@ export default function ProfileScreen() {
                     <Clock size={15} color={ORANGE} strokeWidth={1.75} />
                     <Text style={s.notifLabel}>Giờ nhắc học</Text>
                   </View>
-                  <Text style={{ color: ORANGE, fontWeight: '700', fontSize: 14 }}>
-                    {`${String(reminderHour).padStart(2, '0')}:${String(reminderMinute).padStart(2, '0')} ${partOfDay(reminderHour)}`}
-                  </Text>
+                  {/* Part of the day as a caption under the time, like the web's time field. */}
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={{ color: ORANGE, fontWeight: '700', fontSize: 14 }}>
+                      {`${String(reminderHour).padStart(2, '0')}:${String(reminderMinute).padStart(2, '0')}`}
+                    </Text>
+                    <Text style={{ color: MUTED, fontSize: 11 }}>Buổi {partOfDay(reminderHour)}</Text>
+                  </View>
                 </TouchableOpacity>
 
                 <TimePickerModal

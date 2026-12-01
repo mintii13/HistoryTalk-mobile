@@ -70,15 +70,18 @@ function initials(name: string) {
   return name.split(' ').slice(-2).map((w) => w[0]?.toUpperCase()).join('');
 }
 
-function Portrait({ character }: { character: StoryCharacter | null }) {
-  if (!character) return null;
+/**
+ * Chan dung nguoi noi trong khung, dat tren hop thoai (giong web): chi lay dau va vai (phan tren cua anh), nen anh
+ * poster co chu ten o duoi hay nen ve san van dep.
+ */
+function Portrait({ character }: { character: StoryCharacter }) {
   return (
-    <View pointerEvents="none" style={s.portraitWrap}>
+    <View pointerEvents="none" style={s.portraitFrame}>
       {character.portraitUrl ? (
-        <Image source={{ uri: character.portraitUrl }} style={s.portrait} contentFit="contain" contentPosition="bottom" />
+        <Image source={{ uri: character.portraitUrl }} style={s.portrait} contentFit="cover" contentPosition="top" />
       ) : (
-        <View style={[s.silhouette, { backgroundColor: character.accent + 'CC' }]}>
-          <Text style={{ color: CREAM, fontSize: 34, fontWeight: '800' }}>{initials(character.name)}</Text>
+        <View style={[s.silhouette, { backgroundColor: character.accent }]}>
+          <Text style={{ color: CREAM, fontSize: 30, fontWeight: '800' }}>{initials(character.name)}</Text>
         </View>
       )}
     </View>
@@ -159,12 +162,12 @@ export function StoryPlayer({
     <View style={s.root}>
       <Pressable style={StyleSheet.absoluteFill} onPress={proceed} accessibilityLabel="Tiếp tục">
         <LinearGradient colors={bg.colors} locations={bg.locations} style={StyleSheet.absoluteFill} />
+        {bg.image ? <Image source={{ uri: bg.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={400} /> : null}
         <LinearGradient
           colors={['rgba(0,0,0,0.35)', 'transparent', 'rgba(0,0,0,0.75)']}
           locations={[0, 0.3, 1]}
           style={StyleSheet.absoluteFill}
         />
-        <Portrait character={speaker} />
       </Pressable>
 
       {/* Thanh tren */}
@@ -263,7 +266,8 @@ export function StoryPlayer({
       {/* Hop thoai */}
       {showDialogue && !(d?.kind === 'quiz' && engine.quiz) ? (
         <Pressable onPress={proceed} style={[s.dialogue, { bottom: insets.bottom + 14 }]}>
-          <View style={[s.namePlate, { backgroundColor: speaker?.accent ?? '#2E2C29' }]}>
+          {speaker ? <Portrait character={speaker} /> : null}
+          <View style={[s.namePlate, speaker && { left: 116 }, { backgroundColor: speaker?.accent ?? '#2E2C29' }]}>
             <Text style={s.nameText}>{speakerName}</Text>
           </View>
           <Text style={[s.lineText, !speaker && s.narration]}>{typer.shown}</Text>
@@ -362,12 +366,12 @@ export function StoryPlayer({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000', overflow: 'hidden' },
-  portraitWrap: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '56%', alignItems: 'center' },
-  portrait: { width: '100%', height: '100%' },
-  silhouette: {
-    position: 'absolute', bottom: 180, width: 120, height: 120, borderRadius: 60,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(245,242,234,0.35)',
+  portraitFrame: {
+    position: 'absolute', top: -122, left: 14, width: 92, height: 114, overflow: 'hidden', borderRadius: 4,
+    borderWidth: 2, borderColor: 'rgba(217,178,92,0.7)', backgroundColor: '#1C1714',
   },
+  portrait: { width: '100%', height: '165%' },
+  silhouette: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12, gap: 8 },
   titleBox: { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 4, paddingHorizontal: 10, paddingVertical: 6 },

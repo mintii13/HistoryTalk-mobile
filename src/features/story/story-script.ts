@@ -58,7 +58,15 @@ export const STORY_BACKGROUNDS: StoryBackground[] = [
 
 export const DEFAULT_BACKGROUND = 'scroll';
 
+/** Nen la anh: web luu thang URL cua anh (tai len, tu tai lieu hoac Wikimedia). */
+export function isImageBackground(id: string | null | undefined): boolean {
+  return !!id && (/^https?:\/\//.test(id) || id.startsWith('//'));
+}
+
 export function findBackground(id: string | null | undefined): StoryBackground {
+  if (isImageBackground(id)) {
+    return { id: id!, name: 'Ảnh', colors: ['#111111', '#111111'], image: id!.startsWith('//') ? `https:${id}` : id! };
+  }
   return (
     STORY_BACKGROUNDS.find((b) => b.id === id) ?? STORY_BACKGROUNDS.find((b) => b.id === DEFAULT_BACKGROUND)!
   );

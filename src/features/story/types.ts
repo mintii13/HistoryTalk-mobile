@@ -92,4 +92,6 @@ export type StoryBackground = {
   /** Mau cho LinearGradient tu tren xuong (web dung CSS gradient). */
   colors: [string, string, ...string[]];
   locations?: [number, number, ...number[]];
+  /** Anh nen (anh tai len, anh tai lieu, anh Wikimedia): ve de len gradient. */
+  image?: string;
 };

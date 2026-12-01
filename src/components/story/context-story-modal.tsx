@@ -91,6 +91,7 @@ export function ContextStoryModal({
             <Image source={{ uri: coverImage }} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : (
             <LinearGradient colors={bg.colors} locations={bg.locations} style={StyleSheet.absoluteFill} />
+            {bg.image ? <Image source={{ uri: bg.image }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
           )}
           {narrator?.portraitUrl ? (
             <Image source={{ uri: narrator.portraitUrl }} style={s.narrator} contentFit="contain" contentPosition="bottom" />

@@ -1,4 +1,3 @@
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TextInput } from '@/components/ui/text-input';
 import { ConfirmModal } from '@/components/confirm-modal';
+import { TimePickerModal } from '@/components/time-picker-modal';
 import { SchoolQuotaCard } from '@/components/student/school-quota-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -58,7 +58,7 @@ import type { UpdateProfileInput } from '@/features/auth/types';
 import { todayQuota, useStudentDashboard } from '@/features/classroom/hooks';
 import { useTogglePush } from '@/features/notifications/hooks/use-toggle-push';
 import { useTiers } from '@/features/payment/hooks/use-tiers';
-import { formatDate as formatViDate } from '@/lib/format';
+import { formatDate as formatViDate, partOfDay } from '@/lib/format';
 import {
   cancelDailyReminder,
   getPushPreference,
@@ -316,14 +316,9 @@ export default function ProfileScreen() {
     }
   }
 
-  // Android tu dong dong picker sau khi chon (chi ban "set" 1 lan); iOS hien
-  // spinner inline nen phai tu tay dong bang nut "Xong" (xem JSX ben duoi).
-  async function handleReminderTimeChange(event: DateTimePickerEvent, date?: Date) {
-    if (Platform.OS === 'android') setShowTimePicker(false);
-    if (event.type === 'dismissed' || !date) return;
-
-    const hour = date.getHours();
-    const minute = date.getMinutes();
+  // Bang chon gio rieng cua app (giong web), bam "Xong" moi luu.
+  async function handleReminderTimeChange(hour: number, minute: number) {
+    setShowTimePicker(false);
     setReminderHour(hour);
     setReminderMinute(minute);
     await setReminderTime(hour, minute);
@@ -796,29 +791,18 @@ export default function ProfileScreen() {
                     <Text style={s.notifLabel}>Giờ nhắc học</Text>
                   </View>
                   <Text style={{ color: ORANGE, fontWeight: '700', fontSize: 14 }}>
-                    {`${String(reminderHour).padStart(2, '0')}:${String(reminderMinute).padStart(2, '0')}`}
+                    {`${String(reminderHour).padStart(2, '0')}:${String(reminderMinute).padStart(2, '0')} ${partOfDay(reminderHour)}`}
                   </Text>
                 </TouchableOpacity>
 
-                {showTimePicker && (
-                  <>
-                    <DateTimePicker
-                      value={new Date(2000, 0, 1, reminderHour, reminderMinute)}
-                      mode="time"
-                      is24Hour
-                      display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                      onChange={handleReminderTimeChange}
-                    />
-                    {Platform.OS === 'ios' && (
-                      <TouchableOpacity
-                        onPress={() => setShowTimePicker(false)}
-                        style={{ alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 4 }}
-                      >
-                        <Text style={{ color: ORANGE, fontWeight: '700', fontSize: 13 }}>Xong</Text>
-                      </TouchableOpacity>
-                    )}
-                  </>
-                )}
+                <TimePickerModal
+                  visible={showTimePicker}
+                  title="Giờ nhắc học"
+                  hour={reminderHour}
+                  minute={reminderMinute}
+                  onCancel={() => setShowTimePicker(false)}
+                  onConfirm={(hour, minute) => void handleReminderTimeChange(hour, minute)}
+                />
 
                 <View style={[s.notifRow, { borderTopWidth: 1, borderTopColor: BORDER, marginTop: 4, paddingTop: 14 }]}>
                   <View style={{ flex: 1 }}>

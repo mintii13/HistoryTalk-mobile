@@ -1,3 +1,5 @@
+import { utcString } from '@/lib/format';
+
 import type { AssignmentType, StudentAssignment, SubmissionStatus } from './types';
 
 /** Nhom hien thi cua 1 bai tap (giong web student-assignment-card.tsx). */
@@ -10,7 +12,7 @@ export const isDone = (s: SubmissionStatus) => s === 'SUBMITTED' || s === 'LATE_
 /** LocalDateTime cua BE khong co mui gio → doc theo gio thiet bi. */
 export function parseLocal(value: string | null | undefined): Date | null {
   if (!value) return null;
-  const d = new Date(value);
+  const d = new Date(utcString(value));
   return Number.isNaN(d.getTime()) ? null : d;
 }
 

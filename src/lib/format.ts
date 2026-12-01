@@ -9,9 +9,23 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
+/** BE gui gio UTC; chuoi khong co mui gio ("2026-12-02T03:07:00") van la UTC (giong web parseUtcDate). */
+export function utcString(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value.trim()) ? `${value.trim().replace(' ', 'T')}Z` : value;
+}
+
+/** Buoi trong ngay cho gio 24h, de 11 gio trua va 11 gio dem khong lan (thay cho AM/PM), giong web. */
+export function partOfDay(hour: number): string {
+  if (hour < 5) return 'đêm';
+  if (hour < 11) return 'sáng';
+  if (hour < 13) return 'trưa';
+  if (hour < 18) return 'chiều';
+  return 'tối';
+}
+
 export const toDate = (value?: string | number | Date | null) => {
   if (value == null || value === '') return null;
-  const d = value instanceof Date ? value : new Date(value);
+  const d = value instanceof Date ? value : new Date(typeof value === 'string' ? utcString(value) : value);
   return Number.isNaN(d.getTime()) ? null : d;
 };
 

@@ -49,7 +49,11 @@ export default function BattleDetailScreen() {
   const mainPin = pins.find((p) => p.pinOwnerType === 'ADMIN') ?? null;
   const battleMap = event?.battleMap ?? emptyBattleMap();
   // Lược đồ chưa chia giai đoạn vẫn đọc thuyết minh cũ của ghim
-  const story = useBattleStory(battleMap, mainPin?.description ?? '', { voice: !muted });
+  // Thuyết minh đọc bằng giọng nhân vật đầu tiên hiện cạnh lược đồ (giống web)
+  const story = useBattleStory(battleMap, mainPin?.description ?? '', {
+    voice: !muted,
+    characterId: characters[0]?.id ?? null,
+  });
   const { narration, phases, scenes, scene, sentences, hasStory, sceneWeights, sceneProgress } = story;
 
   // Luyen ve lai luoc do: cham tren may, khong luu len may chu (giong web).

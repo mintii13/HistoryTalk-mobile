@@ -62,6 +62,7 @@ import {
   SURFACE,
   TEXT,
   TEXT2,
+  GOLD,
 } from "@/constants/palette";
 import { useMe } from "@/features/auth/hooks/use-me";
 import { useCharacter } from "@/features/characters/hooks/use-character";
@@ -74,7 +75,7 @@ import { useSessionMessages } from "@/features/chat/hooks/use-session-messages";
 import type { ChatMessage, ChatMessageType } from "@/features/chat/types";
 import { DocumentCitationModal } from "@/features/documents/DocumentCitationModal";
 import { recordStudyActivity } from "@/features/gamification/study-check-in";
-import { speakWithAzure, stopAzureSpeech } from "@/lib/azure-speech";
+import { speakCharacter, stopCharacterSpeech, useSpeakingKey } from "@/lib/character-speech";
 import { playEndCallSound } from "@/lib/sound-effects";
 import { formatTime } from "@/lib/format";
 
@@ -519,16 +520,19 @@ const MessageBubble = memo(function MessageBubble({
   message,
   initial,
   characterImageUrl,
+  characterId,
   onViewQuote,
 }: {
   message: ChatMessage;
   initial: string;
   characterImageUrl?: string;
+  characterId?: string;
   onViewQuote: (quote: string) => void;
 }) {
   const isUser = message.role === "USER";
   const isVoice = message.messageType === "VOICE";
-  const [speaking, setSpeaking] = useState(false);
+  // Dung chung trang thai voi che do tu doc: tin dang duoc doc (ke ca tu doc) thi loa bat.
+  const speaking = useSpeakingKey() === message.id;
   const [expanded, setExpanded] = useState(false);
   const clock = formatClock(message.createdAt);
 
@@ -537,21 +541,21 @@ const MessageBubble = memo(function MessageBubble({
   const displayParts = assistantParts.length > 0 ? assistantParts : [fullText];
 
   const handleSpeak = useCallback(async () => {
-    if (!message.content || speaking) return;
-    setSpeaking(true);
+    if (!message.content) return;
+    // Dang doc tin nay thi bam loa la tat.
+    if (speaking) {
+      stopCharacterSpeech();
+      return;
+    }
     try {
-      const player = await speakWithAzure(message.content);
-      player.addListener("playbackStatusUpdate", (status) => {
-        if (status.didJustFinish) setSpeaking(false);
-      });
+      await speakCharacter(message.content, characterId, message.id);
     } catch (e: any) {
-      setSpeaking(false);
       Alert.alert(
         "Không thể phát âm thanh",
         e?.message ?? "Đã xảy ra lỗi khi đọc tin nhắn.",
       );
     }
-  }, [message.content, speaking]);
+  }, [message.content, message.id, speaking, characterId]);
 
   if (isUser) {
     return (
@@ -808,6 +812,17 @@ export default function ChatScreen() {
   const resolvedCharacterModelUrl =
     characterModelUrlParam || character?.modelUrl || "";
 
+  const introName = character?.name || characterName;
+  const introDescription = (character?.background || character?.title || "").trim();
+  const characterIntro = (
+    <CharacterIntro
+      name={introName}
+      title={character?.title && character.title.trim() !== introDescription ? character.title : undefined}
+      description={introDescription}
+      imageUrl={resolvedCharacterImageUrl}
+    />
+  );
+
   const dismissAiWarning = useCallback(() => {
     Animated.timing(aiWarningOpacity, {
       toValue: 0,
@@ -864,7 +879,7 @@ export default function ChatScreen() {
   useEffect(
     () => () => {
       void Speech.stop();
-      stopAzureSpeech();
+      stopCharacterSpeech();
       void nativeVoiceRef.current?.destroy();
       nativeVoiceRef.current?.removeAllListeners();
       if (listenTimeoutRef.current) clearTimeout(listenTimeoutRef.current);
@@ -935,17 +950,21 @@ export default function ChatScreen() {
             },
           );
 
+          // Id cua tin tra loi sau khi dong bo, de icon loa cua dung tin do bat khi tu doc.
+          let spokenId = assistantId;
           try {
             const synced = await chatApi.getMessages(sessionId);
-            setMessages(stripCallGreetingReplies(synced.messages));
+            const syncedMessages = stripCallGreetingReplies(synced.messages);
+            setMessages(syncedMessages);
             setSuggestions(synced.suggestedQuestions ?? []);
+            spokenId = [...syncedMessages].reverse().find((m) => m.role === "ASSISTANT")?.id ?? assistantId;
           } catch {
             if (!streamed)
               setMessages((prev) => prev.filter((m) => m.id !== assistantId));
           }
 
           if (streamed) recordStudyActivity(queryClient);
-          if (streamed && autoSpeak) void speakWithAzure(streamed);
+          if (streamed && autoSpeak) void speakCharacter(streamed, characterId, spokenId).catch(() => {});
         } else {
           const result = await sendMessage({ sessionId, content, messageType });
           setMessages((prev) => {
@@ -958,7 +977,7 @@ export default function ChatScreen() {
           });
           setSuggestions(result.suggestedQuestions ?? []);
           if (result.assistantMessage?.content && autoSpeak) {
-            void speakWithAzure(result.assistantMessage.content);
+            void speakCharacter(result.assistantMessage.content, characterId, result.assistantMessage.id).catch(() => {});
           }
         }
       } catch (e: any) {
@@ -997,7 +1016,7 @@ export default function ChatScreen() {
         if (isStudent) void queryClient.invalidateQueries({ queryKey: ["student", "dashboard"] });
       }
     },
-    [input, isTyping, router, sending, sendMessage, sessionId, autoSpeak, queryClient, isStudent],
+    [input, isTyping, router, sending, sendMessage, sessionId, autoSpeak, queryClient, isStudent, characterId],
   );
 
   function handleStartCall() {
@@ -1007,7 +1026,7 @@ export default function ChatScreen() {
     // co trang thai "dang ket noi". Bam la vao call ngay, mic dung duoc lien.
     // (Cuoc goi hien trong lich su nho cac tin nhan VOICE gui trong luc call
     // duoc gop thanh the "Cuoc goi voice", giong het chat-main.tsx ben web.)
-    stopAzureSpeech();
+    stopCharacterSpeech();
     // Reset phong thu cac co co the bi ket tu cuoc goi truoc (vd cup may dung
     // luc nhan vat dang noi lam promise phat audio khong bao gio resolve).
     setIsCallListening(false);
@@ -1024,7 +1043,7 @@ export default function ChatScreen() {
       listenTimeoutRef.current = null;
     }
     void nativeVoiceRef.current?.stop().catch(() => {});
-    void stopAzureSpeech();
+    void stopCharacterSpeech();
     void playEndCallSound();
     setIsCallListening(false);
     setIsCallProcessing(false);
@@ -1034,7 +1053,8 @@ export default function ChatScreen() {
   }
 
   async function handleNewSession() {
-    if (!characterId || !contextId || creatingSession) {
+    // contextId rong la hop le: chat voi nhan vat ma hoc sinh khong thay su kien nao cua no.
+    if (!characterId || creatingSession) {
       Alert.alert(
         "Chưa đủ thông tin",
         "Hãy tạo cuộc trò chuyện mới từ trang nhân vật.",
@@ -1127,41 +1147,9 @@ export default function ChatScreen() {
   async function speakCallText(text: string) {
     setIsCharacterSpeaking(true);
     try {
-      const player = await speakWithAzure(text);
-      await new Promise<void>((resolve) => {
-        let finished = false;
-        let idleTicks = 0;
-        const finish = () => {
-          if (finished) return;
-          finished = true;
-          clearInterval(pollId);
-          resolve();
-        };
-
-        player.addListener("playbackStatusUpdate", (status) => {
-          if (status.didJustFinish) finish();
-        });
-
-        // Chong ket: didJustFinish co the KHONG bao gio ban — audio ngan phat
-        // xong truoc khi listener kip gan, hoac player bi remove() giua chung
-        // (cup may goi stopAzureSpeech()). Neu chi cho listener thi promise
-        // treo vinh vien -> isCharacterSpeaking/isCallProcessing ket true ->
-        // mic bi disable mai (trieu chung "mic doi luc khong hoat dong").
-        // Poll trang thai lam duong thoat: doi 3 tick lien tiep khong phat
-        // (~1.2s) de khong nham luc player con dang load file.
-        const pollId = setInterval(() => {
-          try {
-            if (player.playing) {
-              idleTicks = 0;
-              return;
-            }
-            idleTicks += 1;
-            if (idleTicks >= 3) finish();
-          } catch {
-            finish(); // player da bi giai phong
-          }
-        }, 400);
-      });
+      // speakCharacter tu chong ket: resolve ca khi player khong bao didJustFinish
+      // hoac bi dung giua chung (cup may), nen mic khong bi khoa mai.
+      await speakCharacter(text, characterId);
     } finally {
       setIsCharacterSpeaking(false);
     }
@@ -1349,10 +1337,11 @@ export default function ChatScreen() {
           message={item.message}
           initial={initial}
           characterImageUrl={resolvedCharacterImageUrl}
+          characterId={characterId}
           onViewQuote={setCitationQuote}
         />
       ),
-    [initial, resolvedCharacterImageUrl],
+    [initial, resolvedCharacterImageUrl, characterId],
   );
 
   return (
@@ -1375,9 +1364,9 @@ export default function ChatScreen() {
             <ArrowLeft size={20} color={TEXT} strokeWidth={2} />
           </TouchableOpacity>
 
-          <View style={{ flex: 1, marginHorizontal: 12 }}>
+          <View style={{ flex: 1, minWidth: 0, marginHorizontal: 10 }}>
             <View style={s.headerNameRow}>
-              <Text style={s.headerName} numberOfLines={1}>
+              <Text style={s.headerName} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {characterName}
               </Text>
               <Pressable
@@ -1392,7 +1381,7 @@ export default function ChatScreen() {
             {aiWarningVisible ? (
               <Animated.View style={[s.aiWarningRow, { opacity: aiWarningOpacity }]}>
                 <AlertTriangle size={11} color={ORANGE} strokeWidth={2.2} />
-                <Text style={s.aiWarningText} numberOfLines={1}>
+                <Text style={s.aiWarningText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                   {AI_WARNING_TEXT}
                 </Text>
                 <Pressable onPress={dismissAiWarning} hitSlop={8} accessibilityLabel="Đóng cảnh báo">
@@ -1400,7 +1389,7 @@ export default function ChatScreen() {
                 </Pressable>
               </Animated.View>
             ) : contextName ? (
-              <Text style={s.headerContext} numberOfLines={1}>
+              <Text style={s.headerContext} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {contextName}
               </Text>
             ) : null}
@@ -1409,7 +1398,7 @@ export default function ChatScreen() {
           {showTokens && tokenBalance != null ? (
             <View style={s.tokenPill} accessibilityLabel={`Còn ${tokenBalance} token${isStudent ? " hôm nay" : ""}`}>
               <Coins size={12} color={ORANGE} strokeWidth={2} />
-              <Text style={s.tokenPillText}>{formatTokens(tokenBalance)}</Text>
+              <Text style={s.tokenPillText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{formatTokens(tokenBalance)}</Text>
             </View>
           ) : null}
 
@@ -1424,18 +1413,6 @@ export default function ChatScreen() {
               <Phone size={18} color={ORANGE} strokeWidth={2} />
             </TouchableOpacity>
           ) : null}
-
-          <View style={[s.headerAvatar, { marginLeft: 8 }]}>
-            {resolvedCharacterImageUrl ? (
-              <Image
-                source={{ uri: resolvedCharacterImageUrl }}
-                style={s.avatarImage}
-                contentFit="cover"
-              />
-            ) : (
-              <Text style={s.headerAvatarText}>{initial}</Text>
-            )}
-          </View>
 
           <TouchableOpacity
             onPress={handleMenu}
@@ -1640,18 +1617,14 @@ export default function ChatScreen() {
             }
             contentContainerStyle={s.messageList}
             showsVerticalScrollIndicator={false}
+            // Lời giới thiệu nhân vật luôn ở đầu cuộc trò chuyện: khi list đảo
+            // chiều thì "đầu" là footer.
+            ListHeaderComponent={timelineItems.length > 0 ? null : characterIntro}
+            ListFooterComponent={timelineItems.length > 0 ? characterIntro : null}
             ListEmptyComponent={
-              <View
-                style={{
-                  alignItems: "center",
-                  marginTop: 40,
-                  gap: 10,
-                }}
-              >
-                <Text style={{ color: MUTED, fontSize: 14 }}>
-                  Bắt đầu cuộc trò chuyện...
-                </Text>
-              </View>
+              <Text style={{ color: MUTED, fontSize: 14, textAlign: "center", marginTop: 8 }}>
+                Bắt đầu cuộc trò chuyện...
+              </Text>
             }
             renderItem={renderTimelineItem}
           />
@@ -1747,7 +1720,92 @@ export default function ChatScreen() {
   );
 }
 
+function introInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const letters = words.length === 1 ? [words[0][0]] : [words[0][0], words[words.length - 1][0]];
+  return letters.join("").toLocaleUpperCase("vi-VN");
+}
+
+/** Mở đầu mọi cuộc trò chuyện: ảnh, tên và tiểu sử nhân vật. */
+const CharacterIntro = memo(function CharacterIntro({
+  name,
+  title,
+  description,
+  imageUrl,
+}: {
+  name: string;
+  title?: string;
+  description: string;
+  imageUrl: string;
+}) {
+  const [broken, setBroken] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => setBroken(false), [imageUrl]);
+  return (
+    <View style={s.introWrap}>
+      <View style={s.introRing}>
+        <View style={s.introAvatar}>
+          {imageUrl && !broken ? (
+            <Image
+              source={{ uri: imageUrl }}
+              style={{ width: "100%", height: "100%" }}
+              contentFit="cover"
+              onError={() => setBroken(true)}
+            />
+          ) : (
+            <Text style={s.introInitials}>{introInitials(name)}</Text>
+          )}
+        </View>
+      </View>
+      <Text style={s.introName} maxFontSizeMultiplier={1.3}>👋 {name}</Text>
+      {title ? <Text style={s.introTitle}>{title}</Text> : null}
+      {description ? (
+        <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={6}>
+          <Text style={s.introDescription} numberOfLines={expanded ? undefined : 4}>
+            {description}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+});
+
 const s = StyleSheet.create({
+  introWrap: {
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 20,
+  },
+  introRing: {
+    padding: 5,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: GOLD,
+  },
+  introAvatar: {
+    width: 112,
+    height: 112,
+    borderRadius: 999,
+    overflow: "hidden",
+    backgroundColor: SURFACE,
+    borderWidth: 1,
+    borderColor: BORDER,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  introInitials: { fontSize: 34, fontWeight: "700", color: TEXT },
+  introName: { fontSize: 18, fontWeight: "700", color: TEXT, textAlign: "center" },
+  introTitle: { fontSize: 12, fontWeight: "600", color: MUTED, textAlign: "center" },
+  introDescription: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: TEXT,
+    textAlign: "center",
+    maxWidth: 420,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -1763,6 +1821,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   headerName: {
+    flexShrink: 1,
     color: TEXT,
     fontSize: 16,
     fontWeight: "700",
@@ -1778,6 +1837,7 @@ const s = StyleSheet.create({
     gap: 6,
   },
   aiInfoBadge: {
+    flexShrink: 0,
     width: 16,
     height: 16,
     borderRadius: 8,
@@ -1831,16 +1891,6 @@ const s = StyleSheet.create({
     fontWeight: "700",
     textDecorationLine: "underline",
   },
-  headerAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: ORANGE,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  headerAvatarText: { color: "#fff", fontWeight: "800", fontSize: 15 },
   avatarImage: {
     width: "100%",
     height: "100%",
@@ -2310,7 +2360,7 @@ const s = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    marginRight: 8,
+    flexShrink: 0,
   },
   tokenPillText: {
     color: ORANGE,

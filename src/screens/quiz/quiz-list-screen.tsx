@@ -23,11 +23,8 @@ import {
   CARD,
   FontSize,
   FontWeight,
-  GREEN,
   MUTED,
   ORANGE,
-  ORANGE_DARK,
-  RED,
   SURFACE,
   TEXT,
 } from "@/constants/palette";
@@ -35,11 +32,10 @@ import { AppFonts } from "@/constants/theme";
 import { useAuthStore } from "@/features/auth/store";
 import { ERA_COLORS, ERA_LABELS } from "@/features/characters/types";
 import { useQuizzes } from "@/features/quiz/hooks/use-quizzes";
-import type { QuizEra, QuizLevel, QuizSummary } from "@/features/quiz/types";
+import type { QuizEra, QuizSummary } from "@/features/quiz/types";
 
 // ─── filter config ────────────────────────────────────────────────────────────
 type EraFilter = QuizEra;
-type LevelFilter = QuizLevel | "ALL";
 
 const ERA_FILTER: { key: EraFilter; label: string }[] = [
   { key: "ALL", label: "Tất cả" },
@@ -49,44 +45,7 @@ const ERA_FILTER: { key: EraFilter; label: string }[] = [
   { key: "CONTEMPORARY", label: ERA_LABELS.CONTEMPORARY },
 ];
 
-const LEVEL_FILTER: { key: LevelFilter; label: string; color: string }[] = [
-  { key: "ALL", label: "Tất cả", color: ORANGE },
-  { key: "EASY", label: "Dễ", color: GREEN },
-  { key: "MEDIUM", label: "Trung bình", color: AMBER },
-  { key: "HARD", label: "Khó", color: RED },
-];
-
-const LEVEL_LABELS: Record<QuizLevel, string> = {
-  EASY: "Dễ",
-  MEDIUM: "Trung bình",
-  HARD: "Khó",
-};
-
 // ─── card ─────────────────────────────────────────────────────────────────────
-// Thang do do kho 3 vach giong quiz-card ben web: so vach + mau doc nhanh.
-const LEVEL_METER: Record<QuizLevel, { steps: number; color: string; text: string }> = {
-  EASY: { steps: 1, color: GREEN, text: GREEN },
-  MEDIUM: { steps: 2, color: ORANGE, text: ORANGE_DARK },
-  HARD: { steps: 3, color: RED, text: RED },
-};
-
-function LevelMeter({ level }: { level: QuizLevel }) {
-  const meter = LEVEL_METER[level] ?? LEVEL_METER.MEDIUM;
-  return (
-    <View style={s.meta}>
-      <View style={s.meterBars}>
-        {[7, 10, 13].map((h, i) => (
-          <View
-            key={h}
-            style={[s.meterBar, { height: h, backgroundColor: i < meter.steps ? meter.color : "rgba(17,17,17,0.32)" }]}
-          />
-        ))}
-      </View>
-      <Text style={[s.metaText, { color: meter.text, fontWeight: "600" }]}>{LEVEL_LABELS[level] ?? level}</Text>
-    </View>
-  );
-}
-
 function QuizCard({
   quiz,
   onPress,
@@ -104,7 +63,6 @@ function QuizCard({
       <Text style={s.cardTitle} numberOfLines={3}>{quiz.title}</Text>
       <View style={s.cardFooter}>
         <View style={s.metaRow}>
-          <LevelMeter level={quiz.level} />
           {minutes ? (
             <View style={s.meta}>
               <Clock size={13} color={MUTED} />
@@ -151,9 +109,7 @@ export default function QuizListScreen() {
   const initialContextId = Array.isArray(contextIdParam) ? contextIdParam[0] : contextIdParam;
 
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
   const [era, setEra] = useState<EraFilter>("ALL");
-  const [level, setLevel] = useState<LevelFilter>("ALL");
   const [contextId, setContextId] = useState<string>(initialContextId ?? "ALL");
 
   // Den tu banner "Kiem tra kien thuc" o man chi tiet boi canh — moi lan
@@ -166,7 +122,7 @@ export default function QuizListScreen() {
     if (initialContextId) setContextId(initialContextId);
   }
 
-  const { data: quizzes, isLoading, isError, refetch, isRefetching } = useQuizzes(query || undefined);
+  const { data: quizzes, isLoading, isError, refetch, isRefetching } = useQuizzes();
 
   // Danh sach "tran danh" (boi canh lich su) suy ra tu chinh cac quiz da tai,
   // khong can goi them API rieng.
@@ -185,17 +141,16 @@ export default function QuizListScreen() {
 
   const filtered = useMemo(() => {
     if (!quizzes) return [];
+    // Giong web: tim ngay khi go, theo ten bo de hoac ten tran danh.
+    const keyword = search.trim().toLowerCase();
     return quizzes.filter((q) => {
+      const searchMatch =
+        !keyword || q.title.toLowerCase().includes(keyword) || !!q.contextTitle?.toLowerCase().includes(keyword);
       const eraMatch = era === "ALL" || q.era === era;
-      const levelMatch = level === "ALL" || q.level === level;
       const contextMatch = contextId === "ALL" || q.contextId === contextId;
-      return eraMatch && levelMatch && contextMatch;
+      return searchMatch && eraMatch && contextMatch;
     });
-  }, [quizzes, era, level, contextId]);
-
-  function submitSearch() {
-    setQuery(search.trim());
-  }
+  }, [quizzes, search, era, contextId]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "transparent" }} edges={["top"]}>
@@ -219,18 +174,12 @@ export default function QuizListScreen() {
           style={s.searchInput}
           value={search}
           onChangeText={setSearch}
-          onSubmitEditing={submitSearch}
-          placeholder="Tìm bộ câu hỏi..."
+          placeholder="Tìm bộ đề hoặc trận đánh..."
           placeholderTextColor={MUTED}
           returnKeyType="search"
         />
-        {query ? (
-          <TouchableOpacity
-            onPress={() => {
-              setSearch("");
-              setQuery("");
-            }}
-          >
+        {search ? (
+          <TouchableOpacity onPress={() => setSearch("")} hitSlop={8} accessibilityLabel="Xóa tìm kiếm">
             <Text style={{ color: MUTED, fontSize: 13, paddingLeft: 8 }}>
               ×
             </Text>
@@ -267,23 +216,17 @@ export default function QuizListScreen() {
       </ChipScroller>
       </View>
 
-      {/* count + difficulty/context filter */}
+      {/* count + context filter */}
       <View style={s.countBar}>
-        <Text style={s.countText}>{filtered.length} bộ câu hỏi</Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <Text style={s.countText}>{filtered.length} bộ đề</Text>
+        {contextFilterOptions.length > 1 ? (
           <FilterDropdown
             label="Trận đánh"
             options={contextFilterOptions}
             value={contextId}
             onChange={setContextId}
           />
-          <FilterDropdown
-            label="Độ khó"
-            options={LEVEL_FILTER}
-            value={level}
-            onChange={(v) => setLevel(v as LevelFilter)}
-          />
-        </View>
+        ) : null}
       </View>
 
       {/* list */}
@@ -295,7 +238,7 @@ export default function QuizListScreen() {
         <View
           style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
         >
-          <Text style={{ color: MUTED }}>Không thể tải bộ câu hỏi</Text>
+          <Text style={{ color: MUTED }}>Không thể tải bộ đề</Text>
         </View>
       ) : (
         <FlatList
@@ -309,10 +252,10 @@ export default function QuizListScreen() {
           }}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            query || era !== "ALL" || level !== "ALL" || contextId !== "ALL" ? (
+            search.trim() || era !== "ALL" || contextId !== "ALL" ? (
               <EmptyState mood="thinking" title="Không tìm thấy bộ đề phù hợp" description="Thử từ khoá khác hoặc bỏ bớt bộ lọc." />
             ) : (
-              <EmptyState title="Chưa có bộ câu hỏi" />
+              <EmptyState title="Chưa có bộ đề" />
             )
           }
           renderItem={({ item }) => (
@@ -382,7 +325,5 @@ const s = StyleSheet.create({
   metaRow: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 },
   meta: { flexDirection: "row", alignItems: "center", gap: 4 },
   metaText: { color: MUTED, fontSize: 13 },
-  meterBars: { flexDirection: "row", alignItems: "flex-end", gap: 3, marginRight: 4 },
-  meterBar: { width: 5, borderRadius: 1 },
   startText: { color: ORANGE, fontSize: 13, fontWeight: "600" },
 });

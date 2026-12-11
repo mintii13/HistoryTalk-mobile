@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   FadeIn,
   ZoomIn,
@@ -349,18 +349,24 @@ export function BattleMapCanvas({ value, legendTitle, symbolView, focus }: Battl
             style={s.legendHeader}
             accessibilityLabel={legendOpen ? 'Thu gọn chú giải' : 'Mở chú giải'}
           >
-            <Text style={s.legendTitle} numberOfLines={1}>{legendOpen ? legendTitle || 'Chú giải' : 'Chú giải'}</Text>
+            <Text style={s.legendTitle} numberOfLines={1} maxFontSizeMultiplier={1.15}>{legendOpen ? legendTitle || 'Chú giải' : 'Chú giải'}</Text>
             {legendOpen ? <ChevronUp size={15} color={TEXT} /> : <ChevronDown size={15} color={TEXT} />}
           </TouchableOpacity>
           {legendOpen ? (
-            <View style={s.legendList}>
+            // Nhieu ky hieu thi cuon trong khung, khong tran ra ngoai ban do.
+            <ScrollView
+              style={s.legendScroll}
+              contentContainerStyle={s.legendList}
+              showsVerticalScrollIndicator
+              nestedScrollEnabled
+            >
               {legendEntries.map((entry) => (
                 <View key={`${entry.type}|${entry.color}|${entry.text}`} style={s.legendRow}>
-                  <SymbolGlyph type={entry.type} color={entry.color} width={40} />
-                  <Text style={s.legendText}>{entry.text}</Text>
+                  <SymbolGlyph type={entry.type} color={entry.color} width={30} />
+                  <Text style={s.legendText} maxFontSizeMultiplier={1.15}>{entry.text}</Text>
                 </View>
               ))}
-            </View>
+            </ScrollView>
           ) : null}
         </View>
       ) : null}
@@ -385,13 +391,15 @@ const s = StyleSheet.create({
   dim: { opacity: 0.38 },
   spotlight: { position: 'absolute', borderWidth: 2, borderColor: ORANGE, borderStyle: 'dashed' },
   legend: {
-    position: 'absolute', top: 10, right: 10, maxWidth: 260, maxHeight: '70%',
+    position: 'absolute', top: 10, right: 10, maxWidth: 210, maxHeight: '62%',
     backgroundColor: CARD, borderWidth: 1, borderColor: TEXT, borderRadius: 4, padding: 8,
+    overflow: 'hidden',
   },
   legendClosed: { paddingVertical: 4 },
   legendHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
   legendTitle: { flexShrink: 1, color: TEXT, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
-  legendList: { marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: BORDER, gap: 6 },
+  legendScroll: { flexGrow: 0, flexShrink: 1, marginTop: 6, borderTopWidth: 1, borderTopColor: BORDER },
+  legendList: { paddingTop: 6, gap: 6 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  legendText: { flex: 1, color: TEXT2, fontSize: 12 },
+  legendText: { flex: 1, color: TEXT2, fontSize: 12, lineHeight: 16 },
 });

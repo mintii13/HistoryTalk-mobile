@@ -11,8 +11,8 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import {
-  AMBER, BG, BORDER, CARD, GREEN, MUTED, ORANGE,
-  ORANGE_TINT, RED, SURFACE, TEXT,
+  AMBER, BG, BORDER, CARD, MUTED, ORANGE,
+  ORANGE_TINT, SURFACE, TEXT,
 } from '@/constants/palette';
 import { LOGIN_PROMPTS, useLoginPromptStore } from '@/features/auth/login-prompt';
 import { useAuthStore } from '@/features/auth/store';
@@ -21,21 +21,8 @@ import { useStartQuiz } from '@/features/quiz/hooks/use-start-quiz';
 import { useQuiz } from '@/features/quiz/hooks/use-quiz';
 import { clearQuizProgress, loadQuizProgress, type SavedQuizProgress } from '@/features/quiz/progress-storage';
 import { useQuizStore } from '@/features/quiz/store';
-import type { QuizLevel } from '@/features/quiz/types';
 
 const TIME_PRESETS = [5, 10, 15] as const;
-
-const LEVEL_LABELS: Record<QuizLevel, string> = {
-  EASY: 'Dễ',
-  MEDIUM: 'Trung bình',
-  HARD: 'Khó',
-};
-
-const LEVEL_COLORS: Record<QuizLevel, { bg: string; text: string }> = {
-  EASY:   { bg: `${GREEN}18`,  text: GREEN  },
-  MEDIUM: { bg: `${AMBER}18`,  text: AMBER  },
-  HARD:   { bg: `${RED}18`,    text: RED    },
-};
 
 function StatRow({ icon: Icon, label, value, color }: {
   icon: any; label: string; value: string; color?: string;
@@ -87,8 +74,6 @@ export default function QuizDetailScreen() {
 
   const ec = quiz ? ERA_COLORS[quiz.era as keyof typeof ERA_COLORS] : undefined;
   const eraLabel = quiz ? (ERA_LABELS[quiz.era as keyof typeof ERA_LABELS] ?? quiz.era) : '';
-  const levelLabel = quiz ? (LEVEL_LABELS[quiz.level] ?? quiz.level) : '';
-  const lc = quiz ? LEVEL_COLORS[quiz.level] : undefined;
 
   const showLoginPrompt = useLoginPromptStore((s) => s.show);
 
@@ -203,13 +188,6 @@ export default function QuizDetailScreen() {
 
           {/* Stats */}
           <View style={ss.statsCard}>
-            <StatRow
-              icon={Star}
-              label="Độ khó"
-              value={levelLabel}
-              color={lc?.text ?? AMBER}
-            />
-            <View style={ss.divider} />
             <StatRow
               icon={Users}
               label="Số lần đã làm"

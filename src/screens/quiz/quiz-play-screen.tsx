@@ -18,7 +18,6 @@ import {
   GREEN,
   MUTED,
   ORANGE,
-  ORANGE_TINT_FAINT,
   RED,
   TEXT,
   TEXT2,

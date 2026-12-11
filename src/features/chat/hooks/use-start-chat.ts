@@ -32,7 +32,8 @@ export function useStartChat() {
     try {
       const existing = await chatApi.getSessions({ characterId: character.id, contextId });
       const latest = existing
-        .filter((s) => s.contextId === contextId)
+        // Chat khong kem su kien: phien cu co contextId null
+        .filter((s) => (s.contextId ?? '') === contextId)
         .sort((a, b) => sessionTime(b) - sessionTime(a))[0];
       const result = latest ? null : await createSession({ characterId: character.id, contextId });
       const session = latest ?? result?.session ?? result;

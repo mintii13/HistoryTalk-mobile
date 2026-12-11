@@ -1,11 +1,12 @@
-import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { speakCharacter, stopCharacterSpeech } from '@/lib/character-speech';
 
 import type { BattleMap, BattleSymbol, CameraRect } from '../battle-map';
 
 /**
  * Phát diễn biến trận đánh theo từng cảnh — port useBattlePlayback/useBattleStory
- * của web. Mỗi câu thuyết minh đọc thành 1 lượt (expo-speech) và câu sau chỉ bắt
+ * của web. Mỗi câu thuyết minh đọc thành 1 lượt bằng giọng nhân vật do BE tạo (giống web) và câu sau chỉ bắt
  * đầu khi câu trước đọc xong, nên phụ đề + giai đoạn trên lược đồ khớp với giọng.
  * Tắt tiếng thì câu chạy theo thời gian ước lượng.
  */
@@ -36,7 +37,10 @@ const sceneDurationMs = (text: string) => {
 interface PlaybackState { scene: number; sentence: number; playing: boolean; started: boolean; finished: boolean }
 const INITIAL: PlaybackState = { scene: 0, sentence: 0, playing: false, started: false, finished: false };
 
-function useBattlePlayback(scenes: PlaybackScene[], { voice }: { voice: boolean }) {
+function useBattlePlayback(
+  scenes: PlaybackScene[],
+  { voice, characterId }: { voice: boolean; characterId: string | null },
+) {
   const [state, setState] = useState(INITIAL);
   /** Tiến độ ước lượng của câu hiện tại (0–1), chỉ dùng cho thanh tiến độ. */
   const [fraction, setFraction] = useState(0);
@@ -65,16 +69,19 @@ function useBattlePlayback(scenes: PlaybackScene[], { voice }: { voice: boolean 
     let timer: ReturnType<typeof setTimeout>;
 
     if (voice && sentence) {
-      Speech.stop();
-      Speech.speak(sentence, {
-        language: 'vi-VN',
-        rate: 0.9,
-        onDone: finish,
-        // Giọng lỗi giữa chừng → chạy tiếp bằng đồng hồ thay vì đứng trận
-        onError: () => { timer = setTimeout(finish, Math.max(0, duration - (Date.now() - start))); },
-      });
-      // Phòng khi onDone không bao giờ tới
-      timer = setTimeout(finish, duration * 2.5 + 4000);
+      const fallback = () => {
+        if (done) return;
+        clearTimeout(timer);
+        // Giọng lỗi → chạy tiếp bằng đồng hồ thay vì đứng trận
+        timer = setTimeout(finish, Math.max(0, duration - (Date.now() - start)));
+      };
+      speakCharacter(sentence, characterId).then((spoken) => {
+        if (done) return;
+        if (spoken) finish();
+        else fallback();
+      }, fallback);
+      // Không bao giờ chờ quá lâu, kể cả khi máy chủ giọng đọc treo
+      timer = setTimeout(finish, duration * 3 + 15000);
     } else {
       timer = setTimeout(finish, duration);
     }
@@ -83,12 +90,12 @@ function useBattlePlayback(scenes: PlaybackScene[], { voice }: { voice: boolean 
       done = true;
       clearInterval(ticker);
       clearTimeout(timer);
-      void Speech.stop();
+      stopCharacterSpeech();
     };
-  }, [state.playing, scene, state.sentence, voice, textsKey, advance]);
+  }, [state.playing, scene, state.sentence, voice, characterId, textsKey, advance]);
 
   // Rời màn hình → dừng đọc
-  useEffect(() => () => { void Speech.stop(); }, []);
+  useEffect(() => () => { stopCharacterSpeech(); }, []);
 
   const play = useCallback(() => {
     setFraction(0);
@@ -107,14 +114,18 @@ function useBattlePlayback(scenes: PlaybackScene[], { voice }: { voice: boolean 
 }
 
 /** Mọi thứ màn trận đánh cần: các cảnh, con trỏ phát và cách lược đồ hiển thị lúc này. */
-export function useBattleStory(battleMap: BattleMap, legacyNarration: string, { voice }: { voice: boolean }) {
+export function useBattleStory(
+  battleMap: BattleMap,
+  legacyNarration: string,
+  { voice, characterId = null }: { voice: boolean; characterId?: string | null },
+) {
   const phases = useMemo(() => battleMap.phases ?? [], [battleMap.phases]);
   const legacy = legacyNarration.trim();
   // Mỗi giai đoạn 1 cảnh; lược đồ chưa chia giai đoạn thì đọc thuyết minh cũ của ghim
   const scenes = useMemo<PlaybackScene[]>(() => (phases.length
     ? phases.map((p) => ({ id: p.id, title: p.title, text: p.narration }))
     : [{ id: 'all', title: 'Diễn biến trận đánh', text: legacy }]), [phases, legacy]);
-  const narration = useBattlePlayback(scenes, { voice });
+  const narration = useBattlePlayback(scenes, { voice, characterId });
   const scene = scenes[narration.scene];
   const sentences = splitSentences(scene?.text ?? '');
   const phaseOf = (symbol: BattleSymbol) => (symbol.phaseId ? phases.findIndex((p) => p.id === symbol.phaseId) : -1);

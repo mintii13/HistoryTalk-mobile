@@ -50,8 +50,8 @@ export function getCharacterImageUri(character: Character): string | undefined {
 export const ERA_LABELS: Record<CharacterEra, string> = {
   ANCIENT: 'Cổ đại',
   MEDIEVAL: 'Trung đại',
-  MODERN: 'Hiện đại',
-  CONTEMPORARY: 'Đương đại',
+  MODERN: 'Cận đại',
+  CONTEMPORARY: 'Hiện đại',
 };
 
 /** Nen hero toi theo thoi ky (man chi tiet nhan vat / boi canh). */

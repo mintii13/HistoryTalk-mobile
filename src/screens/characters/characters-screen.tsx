@@ -45,8 +45,8 @@ const ERA_FILTER_OPTIONS: { key: EraFilter; label: string }[] = [
   { key: 'ALL',          label: 'Tất cả'    },
   { key: 'ANCIENT',      label: 'Cổ đại'    },
   { key: 'MEDIEVAL',     label: 'Trung đại' },
-  { key: 'MODERN',       label: 'Hiện đại'  },
-  { key: 'CONTEMPORARY', label: 'Đương đại' },
+  { key: 'MODERN',       label: 'Cận đại'   },
+  { key: 'CONTEMPORARY', label: 'Hiện đại' },
 ];
 
 // CharacterCard is imported from @/components/cards

@@ -1,4 +1,3 @@
-import * as Speech from 'expo-speech';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -9,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui/text';
+import { speakCharacter, stopCharacterSpeech } from '@/lib/character-speech';
 import { findBackground } from '@/features/story/story-script';
 import type { StoryCharacter, StoryEdge, StoryNode } from '@/features/story/types';
 import { useStoryEngine } from '@/features/story/use-story-engine';
@@ -33,20 +33,27 @@ function useTypewriter(text: string, key: string) {
   return { shown: text.slice(0, count), done: count >= text.length, complete: () => setCount(text.length) };
 }
 
-/** Doc loi thoai bang giong tieng Viet cua may (expo-speech). */
-function useSpeech(enabled: boolean, text: string | null, key: string, onEnd: () => void) {
+/**
+ * Doc loi thoai bang giong cua nguoi noi do BE tao (giong web); loi nguoi dan truyen dung giong mac dinh.
+ * Cau doc loi van ket thuc, de che do tu chay khong bi dung.
+ */
+function useSpeech(enabled: boolean, text: string | null, key: string, speakerId: string | null, onEnd: () => void) {
   const onEndRef = useRef(onEnd);
   useEffect(() => {
     onEndRef.current = onEnd;
   });
   useEffect(() => {
     if (!enabled || !text) return;
-    Speech.stop();
-    Speech.speak(text, { language: 'vi-VN', rate: 1.05, onDone: () => onEndRef.current() });
-    return () => {
-      Speech.stop();
+    let cancelled = false;
+    const end = () => {
+      if (!cancelled) onEndRef.current();
     };
-  }, [enabled, text, key]);
+    speakCharacter(text, speakerId).then(end, end);
+    return () => {
+      cancelled = true;
+      stopCharacterSpeech();
+    };
+  }, [enabled, text, key, speakerId]);
 }
 
 function ControlButton({
@@ -125,7 +132,7 @@ export function StoryPlayer({
   const stepKey = `${node?.id}-${engine.steps}`;
   const typer = useTypewriter(lineText, stepKey);
   const [spoken, setSpoken] = useState<string | null>(null);
-  useSpeech(voice && !logOpen, lineText || null, stepKey, () => setSpoken(stepKey));
+  useSpeech(voice && !logOpen, lineText || null, stepKey, speaker?.source.id ?? null, () => setSpoken(stepKey));
 
   // Tu dong: hien (va doc, neu bat giong) het cau thi sang cau tiep.
   const speechDone = !voice || spoken === stepKey;
@@ -136,13 +143,13 @@ export function StoryPlayer({
   }, [auto, d?.kind, typer.done, speechDone, logOpen, voice, lineText.length, engine.advance]);
 
   useEffect(() => () => {
-    Speech.stop();
+    stopCharacterSpeech();
   }, []);
 
   const openChat = () => {
     if (!chatCharacter || !onOpenChat) return;
     setAuto(false);
-    Speech.stop();
+    stopCharacterSpeech();
     onOpenChat(chatCharacter);
   };
 

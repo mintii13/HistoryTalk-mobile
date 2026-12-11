@@ -41,12 +41,15 @@ export default function MaterialDetailScreen() {
   async function chat(it: LocalItem) {
     try {
       const character = await characterApi.getById(it.id);
-      const ctx = primaryContext(character) ?? (it.contextIds?.[0] ? { id: it.contextIds[0], name: '' } : null);
-      if (!ctx) {
+      // Nhan vat toan truong co the gan voi su kien chi cua lop khac: chi lay su kien hoc sinh nay duoc xem (giong web).
+      const visibleEvent = materials.find((m) => m.type === 'CONTEXT' && it.contextIds?.includes(m.id));
+      const ctx = primaryContext(character) ?? (visibleEvent ? { id: visibleEvent.id, name: visibleEvent.name } : null);
+      if (!ctx && !it.contextIds?.length) {
         Alert.alert('Chưa trò chuyện được', 'Nhân vật này chưa gắn với sự kiện lịch sử nào. Hãy báo thầy cô nhé.');
         return;
       }
-      await startChat(character, ctx.id, ctx.name);
+      // Su kien cua nhan vat chi danh cho lop khac: van tro chuyen duoc, chi khong kem su kien (BE cung bo qua no).
+      await startChat(character, ctx?.id ?? '', ctx?.name ?? '');
     } catch (e: any) {
       Alert.alert('Không mở được cuộc trò chuyện', e?.message ?? 'Vui lòng thử lại.');
     }

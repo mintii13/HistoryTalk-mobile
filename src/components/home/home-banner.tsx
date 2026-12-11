@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { MessagesSquare } from 'lucide-react-native';
-import { Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 import { ARCHIVE, ArchiveTitle } from '@/components/archive';
 import { Text } from '@/components/ui/text';
@@ -18,7 +18,16 @@ const HEROES = [
   { src: require('@/assets/images/heroes/vo-nguyen-giap.jpg'), name: 'Võ Nguyên Giáp' },
 ];
 
+// Le ngoai + padding + vien cua khung, va khoang cach giua cac anh.
+const STAGE_INSET = 2 * 20 + 2 * 16 + 2;
+const HERO_GAP = 8;
+
 export function HomeBanner() {
+  // Tinh san kich thuoc anh: de flex tu chia thi tren Android anh dau tien chiem ca khung.
+  const { width } = useWindowDimensions();
+  const heroWidth = Math.floor((width - STAGE_INSET - HERO_GAP * (HEROES.length - 1)) / HEROES.length);
+  const heroSize = { width: heroWidth, height: Math.round((heroWidth * 4) / 3) };
+
   return (
     <View style={s.stage}>
       <ArchiveTitle accent="lát cắt lịch sử" size={26}>Gặp nhân vật, mở cả một</ArchiveTitle>
@@ -29,10 +38,10 @@ export function HomeBanner() {
           <Pressable
             key={h.name}
             onPress={() => router.push('/characters')}
-            style={({ pressed }) => [s.hero, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [heroSize, pressed && { opacity: 0.8 }]}
             accessibilityLabel={`Trò chuyện với ${h.name}`}
           >
-            <Image source={h.src} style={s.heroImage} contentFit="cover" contentPosition="top" />
+            <Image source={h.src} style={[s.heroImage, heroSize]} contentFit="cover" contentPosition="top" />
           </Pressable>
         ))}
       </View>
@@ -56,11 +65,8 @@ const s = StyleSheet.create({
     borderColor: ARCHIVE.hairline,
   },
   lede: { marginTop: 8, color: ARCHIVE.tertiary, fontSize: 14, lineHeight: 20 },
-  heroes: { marginTop: 14, flexDirection: 'row', gap: 8 },
-  hero: { flex: 1 },
+  heroes: { marginTop: 14, flexDirection: 'row', gap: HERO_GAP },
   heroImage: {
-    width: '100%',
-    aspectRatio: 3 / 4,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: ARCHIVE.hairline,

@@ -80,7 +80,7 @@ function refreshSession(storedRefresh: string): Promise<void> {
   return refreshInFlight;
 }
 
-async function request(path: string, options: ApiClientOptions): Promise<any> {
+async function request(path: string, options: ApiClientOptions, binary = false): Promise<any> {
   const { skipAuth = false, method = 'GET', body, headers } = options;
 
   const doRequest = async () => {
@@ -89,6 +89,7 @@ async function request(path: string, options: ApiClientOptions): Promise<any> {
       url: path,
       method,
       data: body,
+      ...(binary ? { responseType: 'arraybuffer' as const, timeout: 60000 } : {}),
       headers: {
         'Content-Type': 'application/json',
         ...(token && !skipAuth ? { Authorization: `Bearer ${token}` } : {}),
@@ -123,8 +124,12 @@ async function request(path: string, options: ApiClientOptions): Promise<any> {
     }
   }
 
-  const json = extractJson(res.data, res.status, path);
-  if (res.status < 200 || res.status >= 300) {
+  const ok = res.status >= 200 && res.status < 300;
+  if (binary && ok) return res.data as ArrayBuffer;
+  // Loi cua request nhi phan van la JSON, chi la nhan ve dang byte.
+  const data = binary ? parseBinaryError(res.data) : res.data;
+  const json = extractJson(data, res.status, path);
+  if (!ok) {
     const message = typeof json?.message === 'string' ? json.message : '';
     // Tai khoan bi vo hieu hoa / truong het han goi: khoa toan app giong web.
     if (res.status === 403) reportPlatformLock(message);
@@ -135,6 +140,20 @@ async function request(path: string, options: ApiClientOptions): Promise<any> {
     );
   }
   return json;
+}
+
+function parseBinaryError(data: unknown): unknown {
+  if (!(data instanceof ArrayBuffer) || data.byteLength === 0) return null;
+  try {
+    return JSON.parse(new TextDecoder().decode(data));
+  } catch {
+    return null;
+  }
+}
+
+/** Goi endpoint tra ve file (vd. /chat/tts tra WAV), van tu lam moi token khi 401. */
+export async function apiBinary(path: string, options: ApiClientOptions = {}): Promise<ArrayBuffer> {
+  return request(path, options, true);
 }
 
 export async function apiClient<T>(path: string, options: ApiClientOptions = {}): Promise<T> {

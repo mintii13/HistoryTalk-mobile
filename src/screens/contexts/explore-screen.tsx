@@ -6,7 +6,8 @@ import {
   FlatList,
   Pressable,
   ScrollView,
-  StyleSheet,
+  StyleSheet,
+
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,8 +33,8 @@ const ERA_FILTER: { key: EraFilter; label: string }[] = [
   { key: 'ALL', label: 'Tất cả' },
   { key: 'ANCIENT', label: 'Cổ đại' },
   { key: 'MEDIEVAL', label: 'Trung đại' },
-  { key: 'MODERN', label: 'Hiện đại' },
-  { key: 'CONTEMPORARY', label: 'Đương đại' },
+  { key: 'MODERN', label: 'Cận đại' },
+  { key: 'CONTEMPORARY', label: 'Hiện đại' },
 ];
 
 // ContextCard is imported from @/components/cards

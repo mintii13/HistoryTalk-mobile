@@ -51,7 +51,7 @@ export default function GuestProfileScreen() {
 }
 
 const s = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 120, gap: 16 },
+  content: { padding: 20, paddingBottom: 24, gap: 16 },
   hero: { alignItems: 'center', gap: 8, paddingTop: 24, paddingBottom: 8 },
   title: { color: TEXT, fontSize: 20, fontWeight: '800', textAlign: 'center' },
   desc: { color: TEXT2, fontSize: 14, lineHeight: 21, textAlign: 'center', maxWidth: 320 },

@@ -42,7 +42,7 @@ export default function PaymentResultScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: BG }} edges={['top']}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
         <ActivityIndicator color={ORANGE} />
         <Text style={{ color: TEXT2, fontSize: 13 }}>Đang xác nhận thanh toán...</Text>

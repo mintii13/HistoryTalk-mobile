@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CheckCircle2, ChevronRight, MessageCircle, Minus, RotateCcw, TrendingDown, TrendingUp, XCircle, Zap } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Mascot, type MascotMood } from '@/components/mascot/mascot';
 import { QuestionInput } from '@/components/quiz/question-input';
@@ -175,7 +175,6 @@ function RecommendCharacters({ contextId, wrongCount }: { contextId: string; wro
 export default function QuizResultScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const finishedStore = useQuizStore((s) => s.finished);
   const clearAll = useQuizStore((s) => s.clearAll);
   const { mutateAsync: startQuiz, isPending: retrying } = useStartQuiz();
@@ -275,10 +274,10 @@ export default function QuizResultScreen() {
     : (correctCount / totalQuestions) * 10;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top']}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 140 + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: 96 }}
         refreshControl={
           sessionId ? (
             <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={ORANGE} />
@@ -402,7 +401,7 @@ export default function QuizResultScreen() {
       </ScrollView>
 
       {/* ── Action buttons ──────────────────────────────────────────── */}
-      <View style={[ss.actions, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+      <View style={[ss.actions, { paddingBottom: 12 }]}>
         <TouchableOpacity
           onPress={() => void retry()}
           disabled={retrying}

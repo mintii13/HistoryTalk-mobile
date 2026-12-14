@@ -434,7 +434,7 @@ const s = StyleSheet.create({
   },
   list: {
     padding: 16,
-    paddingBottom: 120,
+    paddingBottom: 24,
     gap: 18,
   },
   group: {

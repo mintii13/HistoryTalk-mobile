@@ -247,7 +247,7 @@ export default function QuizListScreen() {
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 4,
-            paddingBottom: 120,
+            paddingBottom: 24,
             gap: 12,
           }}
           showsVerticalScrollIndicator={false}

@@ -133,7 +133,7 @@ export default function CharacterDetailScreen() {
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 84 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={ORANGE} />
@@ -394,7 +394,8 @@ export default function CharacterDetailScreen() {
       {/* ── Fixed CTA ─────────────────────────────────────── */}
       <View style={{
         position: 'absolute', bottom: 0, left: 0, right: 0,
-        paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom > 0 ? insets.bottom : 16,
+        // Màn này nằm trong tab bar (đã tự chừa safe-area dưới) → không cộng insets.bottom nữa.
+        paddingHorizontal: 20, paddingVertical: 10,
         backgroundColor: BG,
         borderTopWidth: 1, borderTopColor: BORDER,
       }}>

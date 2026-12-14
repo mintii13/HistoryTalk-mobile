@@ -321,7 +321,7 @@ export default function CharactersScreen() {
           ListFooterComponent={footerComponent}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.4}
-          contentContainerStyle={{ paddingBottom: 130 }}
+          contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
           refreshing={isRefetching}
           onRefresh={() => void refetch()}
@@ -342,7 +342,7 @@ export default function CharactersScreen() {
           ListFooterComponent={footerComponent}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.4}
-          contentContainerStyle={{ paddingBottom: 130 }}
+          contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
           refreshing={isRefetching}
           onRefresh={() => void refetch()}

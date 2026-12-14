@@ -121,7 +121,7 @@ export function ContextTimeline({
   return (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: 130 }}
+      contentContainerStyle={{ paddingBottom: 24 }}
       showsVerticalScrollIndicator={false}
     >
       {/* ── Dải năm: mũi tên + trục + mốc ─────────────────────────── */}

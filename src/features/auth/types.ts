@@ -38,6 +38,8 @@ export interface UserProfile {
   token: number;
   tierId?: string;
   tierTitle?: string;
+  /** Mã tính năng của gói (VD "EXAM"), khi BE gửi kèm. */
+  features?: string[];
   subscriptionEndTime?: string | null;
   lastActiveDate?: string;
   createdAt: string;

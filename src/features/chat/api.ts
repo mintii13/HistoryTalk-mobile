@@ -8,6 +8,7 @@ import type {
   ChatMessageType,
   ChatSession,
   CreateSessionResponse,
+  ExamOptions,
   SendMessageResponse,
   SessionMessagesResponse,
 } from "./types";
@@ -77,10 +78,16 @@ function readTextFromSse(raw: string, onToken?: (token: string) => void) {
 export const chatApi = {
   getHistory: () => apiClient<ChatHistoryGroup[]>('/chat/history'),
 
-  createSession: (characterId: string, contextId: string) =>
+  // Phien van dap mo ra da co san cau hoi 1, nen tao phien se goi AI (mat vai giay).
+  createSession: (characterId: string, contextId: string, exam?: ExamOptions) =>
     apiClient<CreateSessionResponse>("/chat/sessions", {
       method: "POST",
-      body: JSON.stringify({ characterId, contextId }),
+      body: JSON.stringify({
+        characterId,
+        contextId,
+        ...(exam ? { mode: "EXAM", examQuestionCount: exam.questionCount } : {}),
+        ...(exam?.sourceSessionId ? { sourceSessionId: exam.sourceSessionId } : {}),
+      }),
     }),
 
   getMessages: (sessionId: string) =>

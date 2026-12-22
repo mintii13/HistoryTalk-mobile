@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, ChevronRight, MessageCircle, Search, Trash2 } from 'lucide-react-native';
+import { ArrowLeft, ChevronRight, GraduationCap, MessageCircle, Search, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TextInput } from '@/components/ui/text-input';
 import { ConfirmModal } from '@/components/confirm-modal';
+import { ExamStartModal } from '@/components/chat/exam-start-modal';
 import { useCharacterSessions } from '@/features/chat/hooks/use-character-sessions';
 import { useDeleteSession } from '@/features/chat/hooks/use-delete-session';
 import { useStartChat } from '@/features/chat/hooks/use-start-chat';
@@ -62,7 +63,8 @@ export default function CharacterDetailScreen() {
   const insets      = useSafeAreaInsets();
 
   const { data: char, isLoading, isError, refetch: refetchChar } = useCharacter(resolvedId ?? '');
-  const { startChat: openChat, startingId } = useStartChat();
+  const { startChat: openChat, startExam, startingId } = useStartChat();
+  const [examOpen, setExamOpen] = useState(false);
   const creatingFor = startingId;
 
   const [activeTab, setActiveTab]         = useState<ActiveTab>('info');
@@ -101,6 +103,13 @@ export default function CharacterDetailScreen() {
 
   function startChat(contextId: string, contextName: string) {
     if (char) void openChat(char, contextId, contextName);
+  }
+
+  async function beginExam(questionCount: number) {
+    const first = char?.contexts?.[0];
+    if (!char || !first) return;
+    await startExam(char, first.contextId.id, first.name, questionCount);
+    setExamOpen(false);
   }
 
   if (isLoading) {
@@ -334,9 +343,16 @@ export default function CharacterDetailScreen() {
                       }}
                     >
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: TEXT, fontSize: 14, fontWeight: '800' }} numberOfLines={1}>
-                          {title}
-                        </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          {session.mode === 'EXAM' ? (
+                            <View style={{ borderWidth: 1, borderColor: ORANGE, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 }}>
+                              <Text style={{ color: ORANGE, fontSize: 10, fontWeight: '800' }}>VẤN ĐÁP</Text>
+                            </View>
+                          ) : null}
+                          <Text style={{ flexShrink: 1, color: TEXT, fontSize: 14, fontWeight: '800' }} numberOfLines={1}>
+                            {title}
+                          </Text>
+                        </View>
                         <Text style={{ color: MUTED, fontSize: 11, marginTop: 2 }} numberOfLines={1}>
                           {[session.contextName, formatSessionDate(session.lastMessageAt)].filter(Boolean).join(' · ')}
                         </Text>
@@ -399,34 +415,66 @@ export default function CharacterDetailScreen() {
         backgroundColor: BG,
         borderTopWidth: 1, borderTopColor: BORDER,
       }}>
-        <TouchableOpacity
-          disabled={!!creatingFor || !char.contexts?.length}
-          onPress={() => {
-            const first = char.contexts?.[0];
-            if (first) void startChat(first.contextId.id, first.name);
-          }}
-          activeOpacity={0.85}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            backgroundColor: ORANGE,
-            borderRadius: 10,
-            paddingVertical: 12,
-            opacity: (creatingFor || !char.contexts?.length) ? 0.55 : 1,
-          }}
-        >
-          {creatingFor ? (
-            <ActivityIndicator color="#fff" size="small" />
-          ) : (
-            <MessageCircle size={18} color="#fff" strokeWidth={2} />
-          )}
-          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16, lineHeight: 20 }}>
-            Chat với {char.name}
-          </Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <TouchableOpacity
+            disabled={!!creatingFor || !char.contexts?.length}
+            onPress={() => {
+              const first = char.contexts?.[0];
+              if (first) void startChat(first.contextId.id, first.name);
+            }}
+            activeOpacity={0.85}
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              backgroundColor: ORANGE,
+              borderRadius: 10,
+              paddingVertical: 12,
+              opacity: (creatingFor || !char.contexts?.length) ? 0.55 : 1,
+            }}
+          >
+            {creatingFor && !examOpen ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <MessageCircle size={18} color="#fff" strokeWidth={2} />
+            )}
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16, lineHeight: 20 }} numberOfLines={1}>
+              Chat với {char.name}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            disabled={!!creatingFor || !char.contexts?.length}
+            onPress={() => setExamOpen(true)}
+            activeOpacity={0.85}
+            accessibilityLabel={`Vấn đáp với ${char.name}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              borderWidth: 1.5,
+              borderColor: ORANGE,
+              borderRadius: 10,
+              paddingVertical: 12,
+              paddingHorizontal: 14,
+              opacity: (creatingFor || !char.contexts?.length) ? 0.55 : 1,
+            }}
+          >
+            <GraduationCap size={18} color={ORANGE} strokeWidth={2} />
+            <Text style={{ color: ORANGE, fontWeight: '700', fontSize: 16, lineHeight: 20 }}>Vấn đáp</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      <ExamStartModal
+        visible={examOpen}
+        characterName={char.name}
+        loading={!!creatingFor}
+        onClose={() => setExamOpen(false)}
+        onStart={(n) => void beginExam(n)}
+      />
 
       {/* ── Confirm delete modal ───────────────────────────── */}
       <ConfirmModal

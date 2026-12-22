@@ -10,6 +10,7 @@ import {
   ChevronUp,
   Coins,
   Ellipsis,
+  GraduationCap,
   History,
   MessageCircle,
   Mic,
@@ -42,6 +43,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ExamStartModal } from "@/components/chat/exam-start-modal";
 import { TextInput, type TextInputRef } from "@/components/ui/text-input";
 import { TokenBoostModal } from "@/components/student/token-boost-modal";
 import { FormattedMarkdown } from "@/components/ui/formatted-markdown";
@@ -63,6 +65,9 @@ import {
   TEXT,
   TEXT2,
   GOLD,
+  GREEN,
+  AMBER,
+  RED,
 } from "@/constants/palette";
 import { useMe } from "@/features/auth/hooks/use-me";
 import { useCharacter } from "@/features/characters/hooks/use-character";
@@ -72,7 +77,7 @@ import { chatApi } from "@/features/chat/api";
 import { useCreateSession } from "@/features/chat/hooks/use-create-session";
 import { useSendMessage } from "@/features/chat/hooks/use-send-message";
 import { useSessionMessages } from "@/features/chat/hooks/use-session-messages";
-import type { ChatMessage, ChatMessageType } from "@/features/chat/types";
+import type { ChatMessage, ChatMessageType, ExamProgress, ExamVerdict } from "@/features/chat/types";
 import { DocumentCitationModal } from "@/features/documents/DocumentCitationModal";
 import { recordStudyActivity } from "@/features/gamification/study-check-in";
 import { speakCharacter, stopCharacterSpeech, useSpeakingKey } from "@/lib/character-speech";
@@ -130,6 +135,20 @@ type NativeVoiceLike = {
 };
 
 const LOW_TOKEN_THRESHOLD = 1000;
+
+// Nhãn chấm câu trả lời trong phiên Vấn đáp (giống web chat-main.tsx).
+const EXAM_VERDICT_LABELS: Record<ExamVerdict, { label: string; color: string }> = {
+  CORRECT: { label: "Đúng", color: GREEN },
+  PARTIAL: { label: "Đúng một phần", color: AMBER },
+  INCORRECT: { label: "Chưa đúng", color: RED },
+};
+
+// Câu trả lời vấn đáp có nhận xét và câu hỏi tiếp ngăn bởi "---": không đọc dấu này thành tiếng.
+const stripExamSeparator = (text: string) => text.replace(/\s*\n?-{3,}\n?\s*/g, "\n");
+
+function formatScore(score: number) {
+  return score.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+}
 
 // Tin nhắn AI dài hơn ngưỡng này sẽ được thu gọn kèm nút "Xem thêm"
 const COLLAPSE_THRESHOLD = 550;
@@ -548,7 +567,7 @@ const MessageBubble = memo(function MessageBubble({
       return;
     }
     try {
-      await speakCharacter(message.content, characterId, message.id);
+      await speakCharacter(stripExamSeparator(message.content), characterId, message.id);
     } catch (e: any) {
       Alert.alert(
         "Không thể phát âm thanh",
@@ -648,6 +667,15 @@ const MessageBubble = memo(function MessageBubble({
           </View>
         )}
       </View>
+      {message.examVerdict && EXAM_VERDICT_LABELS[message.examVerdict] ? (
+        <View style={{ marginLeft: 38, marginTop: 6, flexDirection: "row" }}>
+          <View style={[s.verdictBadge, { borderColor: EXAM_VERDICT_LABELS[message.examVerdict].color }]}>
+            <Text style={[s.verdictText, { color: EXAM_VERDICT_LABELS[message.examVerdict].color }]}>
+              Câu trả lời trước: {EXAM_VERDICT_LABELS[message.examVerdict].label}
+            </Text>
+          </View>
+        </View>
+      ) : null}
       {message.quotes && message.quotes.length > 0 ? (
         <View style={{ marginLeft: 38 }}>
           <MessageQuotes quotes={message.quotes} onViewQuote={onViewQuote} />
@@ -755,6 +783,12 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [timelineItems, setTimelineItems] = useState<ChatTimelineItem[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  // Phiên Vấn đáp: tiến độ và điểm do BE trả kèm danh sách tin nhắn; null là phiên trò chuyện thường.
+  const [exam, setExam] = useState<ExamProgress | null>(null);
+  const isExam = !!exam;
+  const isExamFinished = !!exam?.finished;
+  const [examOpen, setExamOpen] = useState(false);
+  const [startingExam, setStartingExam] = useState(false);
   const [citationQuote, setCitationQuote] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -862,7 +896,8 @@ export default function ChatScreen() {
       }
 
       setMessages(stripCallGreetingReplies(initialMessages));
-      setSuggestions(initialSuggestions);
+      setExam(sessionData.exam ?? null);
+      setSuggestions(sessionData.exam ? [] : initialSuggestions);
     }, 0);
     return () => clearTimeout(id);
   }, [greetingMessageParam, sessionData, suggestedQuestionsParam]);
@@ -907,7 +942,7 @@ export default function ChatScreen() {
   const handleSend = useCallback(
     async (text?: string, messageType: ChatMessageType = "TEXT") => {
       const content = (text ?? input).trim();
-      if (!content || sending || isTyping) return;
+      if (!content || sending || isTyping || isExamFinished) return;
 
       setInput("");
       setSuggestions([]);
@@ -956,7 +991,10 @@ export default function ChatScreen() {
             const synced = await chatApi.getMessages(sessionId);
             const syncedMessages = stripCallGreetingReplies(synced.messages);
             setMessages(syncedMessages);
-            setSuggestions(synced.suggestedQuestions ?? []);
+            setExam(synced.exam ?? null);
+            setSuggestions(synced.exam ? [] : (synced.suggestedQuestions ?? []));
+            // Cache dung cho lan mo lai man hinh (staleTime: Infinity).
+            queryClient.setQueryData(["chat-messages", sessionId], synced);
             spokenId = [...syncedMessages].reverse().find((m) => m.role === "ASSISTANT")?.id ?? assistantId;
           } catch {
             if (!streamed)
@@ -964,7 +1002,7 @@ export default function ChatScreen() {
           }
 
           if (streamed) recordStudyActivity(queryClient);
-          if (streamed && autoSpeak) void speakCharacter(streamed, characterId, spokenId).catch(() => {});
+          if (streamed && autoSpeak) void speakCharacter(stripExamSeparator(streamed), characterId, spokenId).catch(() => {});
         } else {
           const result = await sendMessage({ sessionId, content, messageType });
           setMessages((prev) => {
@@ -987,6 +1025,15 @@ export default function ChatScreen() {
           ),
         );
         const message = e?.message ?? "Không thể gửi tin nhắn.";
+        if (isExam && e?.status === 400) {
+          // VD "Buổi vấn đáp này đã kết thúc.": tải lại tiến độ để khoá ô nhập.
+          Alert.alert("Không gửi được câu trả lời", message);
+          void chatApi.getMessages(sessionId).then((synced) => {
+            setMessages(stripCallGreetingReplies(synced.messages));
+            setExam(synced.exam ?? null);
+          }).catch(() => {});
+          return;
+        }
         const outOfTokens = e?.code === "AI_QUOTA_EXCEEDED" || message.toLowerCase().includes("token");
         if (outOfTokens && isStudent) {
           Alert.alert(
@@ -1004,7 +1051,7 @@ export default function ChatScreen() {
           ]);
         } else {
           // Giữ lại nội dung vừa gõ để gửi lại được, không bắt gõ lại từ đầu
-          Alert.alert("Lỗi gửi tin nhắn", message, [
+          Alert.alert(isExam ? `${characterName} chưa chấm được câu trả lời` : "Lỗi gửi tin nhắn", message, [
             { text: "Để sau", style: "cancel", onPress: () => setInput(content) },
             { text: "Thử lại", onPress: () => void handleSend(content, messageType) },
           ]);
@@ -1016,7 +1063,7 @@ export default function ChatScreen() {
         if (isStudent) void queryClient.invalidateQueries({ queryKey: ["student", "dashboard"] });
       }
     },
-    [input, isTyping, router, sending, sendMessage, sessionId, autoSpeak, queryClient, isStudent, characterId],
+    [input, isTyping, router, sending, sendMessage, sessionId, autoSpeak, queryClient, isStudent, characterId, isExam, isExamFinished, characterName],
   );
 
   function handleStartCall() {
@@ -1087,6 +1134,51 @@ export default function ChatScreen() {
     } catch (e: any) {
       Alert.alert("Lỗi", e?.message ?? "Không thể tạo cuộc trò chuyện mới.");
     }
+  }
+
+  /**
+   * Mở buổi Vấn đáp mới. Từ một cuộc trò chuyện đã hỏi gì đó thì nhân vật hỏi về chính nội dung đó;
+   * bấm quay lại sẽ về cuộc trò chuyện. Tạo phiên mất vài giây vì BE soạn sẵn câu hỏi 1.
+   */
+  async function startExam(questionCount: number) {
+    if (!characterId || startingExam) return;
+    const fromChat = !isExam && messages.some((m) => m.role === "USER");
+    setStartingExam(true);
+    try {
+      const result = await createSession({
+        characterId,
+        contextId,
+        exam: { questionCount, sourceSessionId: fromChat ? sessionId : null },
+      });
+      const session = result.session ?? result;
+      if (!session.id) throw new Error("Missing chat session id");
+      setExamOpen(false);
+      stopCharacterSpeech();
+      const navigate = isExam ? router.replace : router.push;
+      navigate({
+        pathname: "/chat/[sessionId]",
+        params: {
+          sessionId: session.id,
+          characterId,
+          contextId,
+          characterName,
+          characterImageUrl,
+          characterModelUrl: resolvedCharacterModelUrl,
+          contextName,
+          greetingMessage: result.greetingMessage ? JSON.stringify(result.greetingMessage) : "",
+          suggestedQuestions: "",
+        },
+      });
+    } catch (e: any) {
+      Alert.alert("Không bắt đầu được vấn đáp", e?.message ?? "Vui lòng thử lại sau.");
+    } finally {
+      setStartingExam(false);
+    }
+  }
+
+  function openExamFromMenu() {
+    setMenuOpen(false);
+    setExamOpen(true);
   }
 
   function handleDeleteSession() {
@@ -1402,7 +1494,7 @@ export default function ChatScreen() {
             </View>
           ) : null}
 
-          {!activeCall ? (
+          {!activeCall && !isExam ? (
             <TouchableOpacity
               onPress={handleStartCall}
               activeOpacity={0.7}
@@ -1473,6 +1565,22 @@ export default function ChatScreen() {
                 </View>
               </TouchableOpacity>
 
+              <TouchableOpacity
+                activeOpacity={0.75}
+                style={s.menuItem}
+                onPress={openExamFromMenu}
+              >
+                <View style={s.menuIcon}>
+                  <GraduationCap size={16} color={ORANGE} strokeWidth={2} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.menuLabel}>{isExam ? "Vấn đáp lại" : "Vấn đáp"}</Text>
+                  <Text style={s.menuHint} numberOfLines={1}>
+                    {characterName} hỏi, chấm và cho điểm
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
               <View style={s.menuItem}>
                 <View style={s.menuIcon}>
                   <Volume2 size={16} color={ORANGE} strokeWidth={2} />
@@ -1525,6 +1633,38 @@ export default function ChatScreen() {
         ) : null}
 
         <View style={s.divider} />
+
+        {exam ? (
+          <View style={s.examBar}>
+            <View style={s.examBarRow}>
+              <Text style={s.examBarLabel}>VẤN ĐÁP</Text>
+              <Text style={s.examBarText}>
+                {exam.finished
+                  ? `Đã xong ${exam.totalQuestions} câu`
+                  : `Câu ${Math.min(exam.answeredQuestions + 1, exam.totalQuestions)}/${exam.totalQuestions}`}
+              </Text>
+              <Text style={s.examBarText}>
+                {exam.finished ? "Điểm " : "Điểm tạm "}
+                <Text style={s.examBarScore}>{formatScore(exam.score)}</Text>/10
+              </Text>
+            </View>
+            <View style={s.examTrack}>
+              <View
+                style={[
+                  s.examTrackFill,
+                  { width: `${Math.min(100, (exam.answeredQuestions / Math.max(1, exam.totalQuestions)) * 100)}%` },
+                ]}
+              />
+            </View>
+            <Text style={s.examBarMuted} numberOfLines={1}>
+              {exam.finished
+                ? `Đúng ${exam.correctCount} · Đúng một phần ${exam.partialCount} · Sai ${exam.incorrectCount}`
+                : exam.totalQuestions - exam.answeredQuestions <= 1
+                  ? "Câu cuối, trả lời xong là có điểm"
+                  : `Còn ${exam.totalQuestions - exam.answeredQuestions} câu nữa là có điểm`}
+            </Text>
+          </View>
+        ) : null}
 
         {activeCall ? (
           <View style={s.callOverlay}>
@@ -1630,7 +1770,33 @@ export default function ChatScreen() {
           />
         )}
 
-        {suggestions.length > 0 && !isTyping ? (
+        {isExam && isTyping ? (
+          <Text style={s.examGrading}>{characterName} đang chấm bài...</Text>
+        ) : null}
+
+        {isExamFinished && exam ? (
+          <View style={s.examDone}>
+            <Text style={s.examDoneTitle}>
+              Buổi vấn đáp đã kết thúc: {formatScore(exam.score)}/10 điểm
+            </Text>
+            <Text style={s.examDoneText}>
+              Đúng {exam.correctCount}, đúng một phần {exam.partialCount}, chưa đúng {exam.incorrectCount} trên{" "}
+              {exam.totalQuestions} câu.
+            </Text>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+              <TouchableOpacity activeOpacity={0.8} style={s.examDoneBtn} onPress={() => setExamOpen(true)}>
+                <GraduationCap size={14} color="#fff" strokeWidth={2} />
+                <Text style={s.examDoneBtnText}>Vấn đáp lại</Text>
+              </TouchableOpacity>
+              <TouchableOpacity activeOpacity={0.8} style={s.examDoneBtnOutline} onPress={() => router.back()}>
+                <ArrowLeft size={14} color={ORANGE} strokeWidth={2} />
+                <Text style={s.examDoneBtnOutlineText}>Quay lại</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
+
+        {!isExam && !isTyping && (suggestions.length > 0 || messages.some((m) => m.role === "USER")) ? (
           <View style={s.suggestionsBar}>
             <ScrollView
               horizontal
@@ -1641,6 +1807,20 @@ export default function ChatScreen() {
                 alignItems: 'center',
               }}
             >
+              {/* Đã hỏi gì đó thì có thể được nhân vật vấn đáp về chính những gì vừa kể. */}
+              {messages.some((m) => m.role === "USER") ? (
+                <TouchableOpacity
+                  onPress={() => setExamOpen(true)}
+                  activeOpacity={0.75}
+                  style={[s.suggestionChip, s.examChip]}
+                  accessibilityLabel="Vấn đáp về cuộc trò chuyện này"
+                >
+                  <GraduationCap size={13} color={ORANGE} strokeWidth={2.2} />
+                  <Text style={s.examChipText} numberOfLines={1}>
+                    Vấn đáp về cuộc trò chuyện này
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
               {suggestions.map((q, i) => (
                 <TouchableOpacity
                   key={`${q}-${i}`}
@@ -1680,7 +1860,14 @@ export default function ChatScreen() {
             style={s.textInput}
             value={input}
             onChangeText={setInput}
-            placeholder={`Hỏi ${characterName}...`}
+            placeholder={
+              isExamFinished
+                ? "Buổi vấn đáp đã kết thúc"
+                : isExam
+                  ? "Nhập câu trả lời của bạn..."
+                  : `Hỏi ${characterName}...`
+            }
+            editable={!isExamFinished}
             placeholderTextColor={MUTED}
             multiline
             maxLength={1000}
@@ -1689,12 +1876,12 @@ export default function ChatScreen() {
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={() => void handleSend()}
-            disabled={!input.trim() || sending || isTyping}
+            disabled={!input.trim() || sending || isTyping || isExamFinished}
             style={[
               s.sendBtn,
-              (!input.trim() || sending || isTyping) && { opacity: 0.4 },
+              (!input.trim() || sending || isTyping || isExamFinished) && { opacity: 0.4 },
             ]}
-            accessibilityLabel="Gửi tin nhắn"
+            accessibilityLabel={isExam ? "Gửi câu trả lời" : "Gửi tin nhắn"}
           >
             <Send size={18} color="#fff" strokeWidth={2} />
           </TouchableOpacity>
@@ -1707,6 +1894,13 @@ export default function ChatScreen() {
         />
       </KeyboardAvoidingView>
 
+      <ExamStartModal
+        visible={examOpen}
+        characterName={characterName}
+        loading={startingExam}
+        onClose={() => setExamOpen(false)}
+        onStart={(n) => void startExam(n)}
+      />
       {isStudent ? <TokenBoostModal visible={boostOpen} onClose={() => setBoostOpen(false)} /> : null}
       <DocumentCitationModal
         visible={!!citationQuote}
@@ -1739,9 +1933,10 @@ const CharacterIntro = memo(function CharacterIntro({
   description: string;
   imageUrl: string;
 }) {
-  const [broken, setBroken] = useState(false);
+  // The picture that failed to load: a new imageUrl gets its own try without resetting state in an effect.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const broken = brokenUrl === imageUrl;
   const [expanded, setExpanded] = useState(false);
-  useEffect(() => setBroken(false), [imageUrl]);
   return (
     <View style={s.introWrap}>
       <View style={s.introRing}>
@@ -1751,7 +1946,7 @@ const CharacterIntro = memo(function CharacterIntro({
               source={{ uri: imageUrl }}
               style={{ width: "100%", height: "100%" }}
               contentFit="cover"
-              onError={() => setBroken(true)}
+              onError={() => setBrokenUrl(imageUrl)}
             />
           ) : (
             <Text style={s.introInitials}>{introInitials(name)}</Text>
@@ -2242,6 +2437,68 @@ const s = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: MUTED,
   },
+  verdictBadge: {
+    borderWidth: 1,
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  verdictText: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  examBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER,
+    backgroundColor: ORANGE_TINT_FAINT,
+  },
+  examBarRow: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
+  examBarLabel: { color: ORANGE, fontSize: 11, fontWeight: "800", letterSpacing: 0.8 },
+  examBarText: { color: TEXT2, fontSize: 12 },
+  examBarScore: { color: TEXT, fontSize: 13, fontWeight: "800" },
+  examBarMuted: { color: MUTED, fontSize: 11 },
+  examTrack: { height: 4, borderRadius: 2, backgroundColor: ORANGE_BORDER_SOFT, overflow: "hidden" },
+  examTrackFill: { height: 4, borderRadius: 2, backgroundColor: ORANGE },
+  examGrading: { color: MUTED, fontSize: 12, paddingHorizontal: 16, paddingBottom: 6 },
+  examDone: {
+    marginHorizontal: 12,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: ORANGE_BORDER,
+    backgroundColor: CARD,
+  },
+  examDoneTitle: { color: TEXT, fontSize: 14, fontWeight: "800" },
+  examDoneText: { color: TEXT2, fontSize: 12, marginTop: 2, lineHeight: 17 },
+  examDoneBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: ORANGE,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  examDoneBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  examDoneBtnOutline: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: ORANGE,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  examDoneBtnOutlineText: { color: ORANGE, fontSize: 13, fontWeight: "700" },
+  examChip: { flexDirection: "row", alignItems: "center", gap: 6, borderColor: ORANGE },
+  examChipText: { color: ORANGE, fontSize: 12, lineHeight: 17, fontWeight: "700" },
   suggestionsBar: {
     borderTopWidth: 1,
     borderTopColor: BORDER,

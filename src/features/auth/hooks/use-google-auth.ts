@@ -1,13 +1,11 @@
-import { useMutation } from '@tanstack/react-query';
-import { AccessTokenRequest, makeRedirectUri } from 'expo-auth-session';
+import { makeRedirectUri } from 'expo-auth-session';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
-import { Platform } from 'react-native';
+import { useState } from 'react';
+import { Alert, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { authApi } from '../api';
-import { assertMobileRole } from '../roles';
-import { useAuthStore } from '../store';
+import { completeGoogleSignIn, setPendingGoogleAuth } from '../google-sign-in';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -26,7 +24,7 @@ function reversedClientId(clientId?: string): string | undefined {
 
 export function useGoogleAuth() {
   const router = useRouter();
-  const setAuth = useAuthStore((s) => s.setAuth);
+  const [isPending, setIsPending] = useState(false);
   const nativeClientId = Platform.OS === 'ios' ? iosClientId : androidClientId;
   const redirectUri = makeRedirectUri({ native: `${reversedClientId(nativeClientId)}:/oauthredirect` });
 
@@ -37,44 +35,39 @@ export function useGoogleAuth() {
     redirectUri,
   });
 
-  const mutation = useMutation({
-    mutationFn: async (idToken: string) =>
-      assertMobileRole(await authApi.googleLogin(idToken), authApi.logout),
-    onSuccess: async (data) => {
-      await setAuth(data);
-      router.replace('/');
-    },
-  });
-  const { mutate } = mutation;
-
-  // Trên native, useIdTokenAuthRequest vẫn dùng response_type=code (không phải
-  // id_token) — promptAsync() chỉ resolve với authorization `code`, id_token
-  // chỉ xuất hiện sau bước exchange code, và bước đó (bên trong thư viện Google
-  // provider) chạy trong 1 useEffect riêng, dính đúng lỗi unmount-trước-khi-
-  // effect-chạy mà useGoogleAuth từng mắc phải. Nên tự thực hiện exchange ngay
-  // tại đây, trong cùng 1 async function với promptAsync(), để nó chạy xong bất
-  // kể component gọi nó có unmount hay không.
+  // Trên native, useIdTokenAuthRequest vẫn dùng response_type=code: promptAsync() chỉ trả `code`, id_token có sau
+  // bước đổi code. Việc đổi code + đăng nhập BE nằm ở google-sign-in.ts, dùng chung với route /oauthredirect
+  // (đường còn lại mà Google trả kết quả về app), xem giải thích ở đó.
   const signInWithGoogle = async () => {
-    const result = await promptAsync();
-    if (result.type !== 'success') return;
-
-    const { code } = result.params;
-    if (!code || !request?.codeVerifier || !nativeClientId) return;
-
-    const exchange = await new AccessTokenRequest({
+    if (!request?.codeVerifier || !nativeClientId) {
+      Alert.alert('Đăng nhập Google', 'Chưa sẵn sàng đăng nhập bằng Google, vui lòng thử lại sau giây lát.');
+      return;
+    }
+    setPendingGoogleAuth({
       clientId: nativeClientId,
-      code,
       redirectUri,
-      extraParams: { code_verifier: request.codeVerifier },
-    }).performAsync(Google.discovery);
-
-    if (exchange.idToken) mutate(exchange.idToken);
+      codeVerifier: request.codeVerifier,
+      state: request.state,
+    });
+    setIsPending(true);
+    try {
+      const result = await promptAsync();
+      if (result.type === 'error') {
+        Alert.alert('Đăng nhập Google thất bại', result.error?.message ?? result.params?.error ?? 'Vui lòng thử lại.');
+        return;
+      }
+      // "dismiss"/"cancel": người dùng đóng trình duyệt, hoặc deep link đến sau — khi đó /oauthredirect xử lý.
+      if (result.type !== 'success' || !result.params.code) return;
+      if (await completeGoogleSignIn(result.params.code, result.params.state)) router.replace('/');
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return {
     signInWithGoogle,
     isReady: !!request,
-    isPending: mutation.isPending,
-    error: mutation.error,
+    isPending,
+    error: null as Error | null,
   };
 }

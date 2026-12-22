@@ -10,8 +10,6 @@ import { BORDER, CARD, FontSize, MUTED, TEXT, TEXT2 } from '@/constants/palette'
 import { AppFonts } from '@/constants/theme';
 import { ERA_COLORS, ERA_LABELS } from '@/features/characters/types';
 import {
-  CATEGORY_COLORS,
-  CATEGORY_LABELS,
   formatContextYear,
   getContextImageUri,
   type HistoricalContext,
@@ -128,21 +126,6 @@ function FullCard({ ctx, onPress }: { ctx: HistoricalContext; onPress: () => voi
           {ERA_LABELS[ctx.era]}
         </Text>
 
-        {ctx.category ? (
-          <View
-            style={{
-              alignSelf: 'flex-start',
-              backgroundColor: `${CATEGORY_COLORS[ctx.category]}18`,
-              borderRadius: 99,
-              paddingHorizontal: 7,
-              paddingVertical: 2,
-            }}
-          >
-            <Text style={{ fontSize: FontSize.xs, fontWeight: '700', color: CATEGORY_COLORS[ctx.category] }}>
-              {CATEGORY_LABELS[ctx.category]}
-            </Text>
-          </View>
-        ) : null}
 
         <Heading numberOfLines={2} style={{ fontSize: FontSize.lg, lineHeight: 20 }}>
           {ctx.name}

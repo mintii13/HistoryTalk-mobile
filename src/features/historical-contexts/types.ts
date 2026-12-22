@@ -54,24 +54,6 @@ export interface HistoricalContextPage {
   hasPrevious: boolean;
 }
 
-export const CATEGORY_LABELS: Record<ContextCategory, string> = {
-  WAR:      'Chiến tranh',
-  POLITICS: 'Chính trị',
-  CULTURE:  'Văn hóa',
-  SCIENCE:  'Khoa học',
-  RELIGION: 'Tôn giáo',
-  OTHER:    'Khác',
-};
-
-export const CATEGORY_COLORS: Record<ContextCategory, string> = {
-  WAR:      '#EF4444',
-  POLITICS: '#A855F7',
-  CULTURE:  '#F59E0B',
-  SCIENCE:  '#06B6D4',
-  RELIGION: '#10B981',
-  OTHER:    '#6B7280',
-};
-
 /** Ảnh đại diện của sự kiện lịch sử — ưu tiên `imageUrl` (tên field backend hiện tại). */
 export function getContextImageUri(
   ctx: Pick<HistoricalContext, 'imageUrl' | 'image'>,

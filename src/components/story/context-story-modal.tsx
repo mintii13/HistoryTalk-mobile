@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BookOpenText, ChevronRight, CircleHelp, Clapperboard, Clock, GitBranch, Play, Users } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,23 +30,7 @@ function storyFacts(script: StoryScript) {
   return { minutes: seconds < 60 ? 'dưới 1 phút' : `~${Math.round(seconds / 60)} phút`, choices, quizzes };
 }
 
-/**
- * Man dau tien cua boi canh (giong web): chon Nghe ke chuyen (kich ban da xuat ban), Xem video gioi thieu,
- * hoac Gap cac nhan vat ngay. Chon ke chuyen thi phat visual novel ngay trong modal nay.
- */
-export function ContextStoryModal({
-  visible,
-  script,
-  contextTitle,
-  coverImage,
-  characters,
-  hasVideo = false,
-  onVideo,
-  onFinish,
-  onOpenChat,
-  startImmediately = false,
-}: {
-  visible: boolean;
+type IntroProps = {
   /** null: chi co video, man chon khong co the ke chuyen. */
   script: StoryScript | null;
   contextTitle: string;
@@ -59,7 +44,54 @@ export function ContextStoryModal({
   onOpenChat: (characterId: string) => void;
   /** Mo thang trinh phat (vd. bam "Nghe ke chuyen" trong trang boi canh). */
   startImmediately?: boolean;
+};
+
+/**
+ * Man dau tien cua boi canh (giong web): chon Nghe ke chuyen (kich ban da xuat ban), Xem video gioi thieu,
+ * hoac Gap cac nhan vat ngay. Chon ke chuyen thi phat visual novel ngay trong modal nay.
+ *
+ * Moi thu cua phan gioi thieu (man chon, visual novel, video) nam trong MOT Modal duy nhat: hai Modal native
+ * bat/tat cung luc (mot cai dang dong, cai kia dang mo) luc co luc khong bi chong len nhau.
+ * Chi hien khi man hinh dang focus, de Modal cua mot man boi canh cu con trong stack khong de len man khac.
+ */
+export function ContextStoryModal({
+  visible,
+  video,
+  onCloseVideo,
+  ...intro
+}: IntroProps & {
+  visible: boolean;
+  /** Trinh phat video gioi thieu: co thi hien thay cho man chon / visual novel, trong cung Modal nay. */
+  video?: ReactNode;
+  /** Nut Back cua Android khi dang xem video. */
+  onCloseVideo?: () => void;
 }) {
+  const focused = useIsFocused();
+  return (
+    <Modal
+      visible={visible && focused}
+      animationType="fade"
+      presentationStyle="fullScreen"
+      onRequestClose={video ? onCloseVideo : intro.onFinish}
+      statusBarTranslucent
+    >
+      {/* Remount only the content, never the Modal itself, between the cover and a replay. */}
+      {video ?? <IntroBody key={intro.startImmediately ? 'play' : 'cover'} {...intro} />}
+    </Modal>
+  );
+}
+
+function IntroBody({
+  script,
+  contextTitle,
+  coverImage,
+  characters,
+  hasVideo = false,
+  onVideo,
+  onFinish,
+  onOpenChat,
+  startImmediately = false,
+}: IntroProps) {
   const insets = useSafeAreaInsets();
   const [started, setStarted] = useState(startImmediately);
   const cast = useMemo(() => characters.map((c, i) => toStoryCharacter(c, i)), [characters]);
@@ -74,7 +106,7 @@ export function ContextStoryModal({
   const openChat = (c: StoryCharacter) => onOpenChat(c.id);
 
   return (
-    <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={finish} statusBarTranslucent>
+    <>
       {started && script ? (
         <StoryPlayer
           nodes={script.nodes}
@@ -165,7 +197,7 @@ export function ContextStoryModal({
           </ScrollView>
         </View>
       )}
-    </Modal>
+    </>
   );
 }
 

@@ -7,7 +7,6 @@ import { ArrowLeft, BookOpen, ChevronRight, FileText, Map as MapIcon, Play, Trop
 import { useEffect, useState } from "react";
 import {
   Linking,
-  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -232,59 +231,53 @@ function IntroVideo({
   onClose: () => void;
 }) {
   const youtubeEmbedUrl = getYoutubeEmbedUrl(source);
+  // Rendered inside ContextStoryModal's Modal: a second Modal of its own raced the cover's and both showed at once.
   return (
-    <Modal
-      visible
-      animationType="fade"
-      presentationStyle="fullScreen"
-      onRequestClose={onClose}
-    >
-      <View style={introStyles.wrap}>
-        {youtubeEmbedUrl ? (
-          <YoutubeExternalPlayer
-            source={source}
-            title={title}
-            onClose={onClose}
-          />
-        ) : (
-          <DirectVideoPlayer source={source} onEnd={onClose} />
-        )}
-        <View style={introStyles.topBar}>
-          <TouchableOpacity
-            onPress={onClose}
-            activeOpacity={0.75}
-            style={introStyles.closeButton}
-          >
-            <X size={18} color={Colors.dark.text} />
-            <Text className="text-[#f7f1e8]" style={introStyles.closeText}>Đóng</Text>
-          </TouchableOpacity>
-        </View>
-        {youtubeEmbedUrl ? (
-          <View style={introStyles.caption}>
-            <View style={introStyles.playBadge}>
-              <Play
-                size={16}
-                color={Colors.dark.text}
-                fill={Colors.dark.text}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text
-                size="2xs"
-                bold
-                className="tracking-widest uppercase"
-                style={{ color: BrandColors.primarySoft }}
-              >
-                Video sự kiện lịch sử
-              </Text>
-              <Heading size="xl" className="mt-1 text-white" numberOfLines={2}>
-                {title}
-              </Heading>
-            </View>
-          </View>
-        ) : null}
+    <View style={introStyles.wrap}>
+      {youtubeEmbedUrl ? (
+        <YoutubeExternalPlayer
+          source={source}
+          title={title}
+          onClose={onClose}
+        />
+      ) : (
+        <DirectVideoPlayer source={source} onEnd={onClose} />
+      )}
+      <View style={introStyles.topBar}>
+        <TouchableOpacity
+          onPress={onClose}
+          activeOpacity={0.75}
+          style={introStyles.closeButton}
+        >
+          <X size={18} color={Colors.dark.text} />
+          <Text className="text-[#f7f1e8]" style={introStyles.closeText}>Đóng</Text>
+        </TouchableOpacity>
       </View>
-    </Modal>
+      {youtubeEmbedUrl ? (
+        <View style={introStyles.caption}>
+          <View style={introStyles.playBadge}>
+            <Play
+              size={16}
+              color={Colors.dark.text}
+              fill={Colors.dark.text}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text
+              size="2xs"
+              bold
+              className="tracking-widest uppercase"
+              style={{ color: BrandColors.primarySoft }}
+            >
+              Video sự kiện lịch sử
+            </Text>
+            <Heading size="xl" className="mt-1 text-white" numberOfLines={2}>
+              {title}
+            </Heading>
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -328,6 +321,8 @@ function VideoReplayCard({
   );
 }
 
+type IntroStage = "cover" | "story" | "video";
+
 export default function ContextDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const resolvedId = Array.isArray(id) ? id[0] : id;
@@ -344,10 +339,10 @@ export default function ContextDetailScreen() {
   // Chi moi "Xem trên bản đồ" khi tran da co ghim cua Content Admin (tranh mo ban do trong).
   const { data: pins = [] } = useMapPins(ctx ? ctx.id : null, ctx ? battleYear(ctx) : 0);
   const onMap = pins.some((p) => p.pinOwnerType === "ADMIN");
-  const [skippedIntroId, setSkippedIntroId] = useState<string | null>(null);
-  const [manualVideoId, setManualVideoId] = useState<string | null>(null);
+  // One state for the whole intro, so the cover, the story and the video can never be open together.
+  // null stage: closed. Keyed by the context id: a different context starts again on its cover.
+  const [intro, setIntro] = useState<{ id: string; stage: IntroStage | null } | null>(null);
   const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
-  const [manualStoryId, setManualStoryId] = useState<string | null>(null);
   const { startChat } = useStartChat();
   const [refreshing, setRefreshing] = useState(false);
   const queryClient = useQueryClient();
@@ -411,51 +406,42 @@ export default function ContextDetailScreen() {
   const imageUri = getContextImageUri(ctx);
   const videoUri = ctx.videoUrl?.trim();
 
-  const hasSkippedIntro = skippedIntroId === resolvedId;
   // Kich ban ke chuyen da xuat ban thay cho video gioi thieu (giong web).
   const story = isPlayableScript(ctx.storyScript) ? ctx.storyScript : null;
   // Lan dau mo: man chon Nghe ke chuyen / Xem video / Gap nhan vat (giong web), khi co kich ban hoac video.
-  const replayingStory = !!story && manualStoryId === resolvedId;
-  const shouldShowCover = (!!story || !!videoUri) && !hasSkippedIntro;
-  const shouldShowVideo = !!videoUri && manualVideoId === resolvedId;
-  const closeVideo = () => {
-    setSkippedIntroId(resolvedId ?? null);
-    setManualVideoId(null);
-  };
-  const closeStory = () => {
-    setSkippedIntroId(resolvedId ?? null);
-    setManualStoryId(null);
-  };
+  const initialStage: IntroStage | null = story || videoUri ? "cover" : null;
+  const requested = intro?.id === ctx.id ? intro.stage : initialStage;
+  // Guard against a stage whose content is gone (e.g. the story was unpublished on refresh).
+  const stage = requested === "story" && !story ? null : requested === "video" && !videoUri ? null : requested;
+  const goTo = (next: IntroStage | null) => setIntro({ id: ctx.id, stage: next });
+  const closeIntro = () => goTo(null);
   const chatFromStory = (characterId: string) => {
     const character = relatedCharacters.find((c) => c.id === characterId);
     if (!character) return;
-    closeStory();
+    closeIntro();
     void startChat(character, ctx.id, ctx.name);
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: "transparent" }}>
-      {shouldShowVideo ? (
-        <IntroVideo source={videoUri} title={ctx.name} onClose={closeVideo} />
-      ) : null}
       {story || videoUri ? (
         <ContextStoryModal
-          // Remount between the cover and a replay so the replay opens straight on the player.
-          key={`${ctx.id}-${replayingStory ? "play" : "cover"}`}
-          visible={(shouldShowCover || replayingStory) && !shouldShowVideo}
+          visible={stage !== null}
+          video={
+            stage === "video" && videoUri ? (
+              <IntroVideo source={videoUri} title={ctx.name} onClose={closeIntro} />
+            ) : undefined
+          }
+          onCloseVideo={closeIntro}
           script={story}
           contextTitle={ctx.name}
           coverImage={imageUri}
           characters={relatedCharacters}
           hasVideo={!!videoUri}
-          onVideo={() => {
-            setSkippedIntroId(resolvedId ?? null);
-            setManualStoryId(null);
-            setManualVideoId(resolvedId ?? null);
-          }}
-          onFinish={closeStory}
+          onVideo={() => goTo("video")}
+          onFinish={closeIntro}
           onOpenChat={chatFromStory}
-          startImmediately={replayingStory}
+          startImmediately={stage === "story"}
         />
       ) : null}
 
@@ -562,7 +548,7 @@ export default function ContextDetailScreen() {
           {/* Nghe lai ke chuyen */}
           {story ? (
             <TouchableOpacity
-              onPress={() => setManualStoryId(resolvedId ?? null)}
+              onPress={() => goTo("story")}
               activeOpacity={0.8}
               style={mapLinkStyles.row}
               accessibilityRole="button"
@@ -581,7 +567,7 @@ export default function ContextDetailScreen() {
             <VideoReplayCard
               imageUri={imageUri}
               title={ctx.name}
-              onPress={() => setManualVideoId(resolvedId ?? null)}
+              onPress={() => goTo("video")}
             />
           ) : null}
 

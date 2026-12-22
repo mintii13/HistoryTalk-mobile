@@ -334,7 +334,7 @@ export default function ContextDetailScreen() {
     isError,
     refetch: refetchCtx,
   } = useHistoricalContext(resolvedId ?? "");
-  const { data: relatedCharacters = [], isLoading: charactersLoading, refetch: refetchCharacters } = useCharactersByContext(resolvedId ?? "");
+  const { data: relatedCharacters = [], refetch: refetchCharacters } = useCharactersByContext(resolvedId ?? "");
   const { data: documents = [] } = usePublicContextDocuments(resolvedId ?? "");
   // Chi moi "Xem trên bản đồ" khi tran da co ghim cua Content Admin (tranh mo ban do trong).
   const { data: pins = [] } = useMapPins(ctx ? ctx.id : null, ctx ? battleYear(ctx) : 0);
@@ -437,7 +437,6 @@ export default function ContextDetailScreen() {
           contextTitle={ctx.name}
           coverImage={imageUri}
           characters={relatedCharacters}
-          charactersLoading={charactersLoading}
           hasVideo={!!videoUri}
           onVideo={() => goTo("video")}
           onFinish={closeIntro}

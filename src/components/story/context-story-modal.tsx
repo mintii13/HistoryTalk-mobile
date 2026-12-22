@@ -37,8 +37,6 @@ type IntroProps = {
   /** Anh cua boi canh lam nen man chon; khong co thi dung canh nen cua kich ban. */
   coverImage?: string | null;
   characters: CastMember[];
-  /** The characters are still loading: hold the narrator's name instead of showing "Nghe kể chuyện" then swapping it. */
-  charactersLoading?: boolean;
   hasVideo?: boolean;
   onVideo?: () => void;
   /** Gap cac nhan vat ngay, bo qua, hoac nut chinh o man ket thuc: dong modal, ve trang boi canh. */
@@ -88,7 +86,6 @@ function IntroBody({
   contextTitle,
   coverImage,
   characters,
-  charactersLoading = false,
   hasVideo = false,
   onVideo,
   onFinish,
@@ -150,11 +147,8 @@ function IntroBody({
                   <BookOpenText size={24} color="#fff" />
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
-                  {charactersLoading && script.narratorId && !narrator ? (
-                    <View style={s.titlePlaceholder} accessibilityLabel="Đang tải người kể chuyện" />
-                  ) : (
-                    <Text style={s.cardTitle}>{narrator ? `Nghe ${narrator.name} kể chuyện` : 'Nghe kể chuyện'}</Text>
-                  )}
+                  {/* Luon cung mot chu: ten nguoi ke den sau cung danh sach nhan vat nen tieu de tung bi doi giua chung. */}
+                  <Text style={s.cardTitle}>Nghe kể chuyện</Text>
                   <View style={s.facts}>
                     <View style={s.fact}>
                       <Clock size={12} color="rgba(255,255,255,0.65)" />
@@ -220,7 +214,6 @@ const s = StyleSheet.create({
   },
   storyIcon: { width: 46, height: 46, borderRadius: 4, backgroundColor: '#B8321F', alignItems: 'center', justifyContent: 'center' },
   cardTitle: { color: '#F5F2EA', fontSize: 16, fontWeight: '800' },
-  titlePlaceholder: { height: 20, width: 180, maxWidth: '100%', borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)' },
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   factText: { color: 'rgba(255,255,255,0.65)', fontSize: 12 },

@@ -121,7 +121,8 @@ export function StoryPlayer({
   const d = node?.data ?? null;
 
   const [auto, setAuto] = useState(false);
-  const [voice, setVoice] = useState(false);
+  // Bat san: cau chuyen duoc ke bang giong doc (giong web).
+  const [voice, setVoice] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
 
   // Nhan vat de hoi: nguoi noi gan nhat (man ket thuc khong co nguoi noi).
